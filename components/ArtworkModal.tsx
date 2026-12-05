@@ -1,0 +1,233 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, ShoppingBag } from 'lucide-react';
+import { Artwork } from '@/data/artworks';
+import { GalleryImage } from '@/components/GalleryImage';
+import { useCart } from '@/components/CartProvider';
+
+interface ArtworkModalProps {
+  artwork: Artwork | null;
+  artworks: Artwork[];
+  onClose: () => void;
+  onSelect: (artwork: Artwork) => void;
+}
+
+export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkModalProps) {
+  const [zoomedId, setZoomedId] = useState<string | null>(null);
+  const { addItem } = useCart();
+  const zoomed = Boolean(artwork && zoomedId === artwork.id);
+  const toggleZoom = () => {
+    if (!artwork) return;
+    setZoomedId((prev) => (prev === artwork.id ? null : artwork.id));
+  };
+
+  useEffect(() => {
+    if (!artwork) return;
+    const currentIndex = artworks.findIndex((a) => a.id === artwork.id);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight' && artworks.length > 1) {
+        const next = artworks[(currentIndex + 1) % artworks.length];
+        if (next) onSelect(next);
+      }
+      if (e.key === 'ArrowLeft' && artworks.length > 1) {
+        const prev = artworks[(currentIndex - 1 + artworks.length) % artworks.length];
+        if (prev) onSelect(prev);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [artwork, artworks, onClose, onSelect]);
+
+  if (!artwork) return null;
+
+  const currentIndex = artworks.findIndex((a) => a.id === artwork.id);
+
+  const handlePrev = () => {
+    const prev = artworks[(currentIndex - 1 + artworks.length) % artworks.length];
+    if (prev) onSelect(prev);
+  };
+
+  const handleNext = () => {
+    const next = artworks[(currentIndex + 1) % artworks.length];
+    if (next) onSelect(next);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 md:p-8"
+      role="dialog"
+      aria-modal="true"
+      aria-label={artwork.title}
+    >
+      <div className="relative w-full max-w-6xl max-h-[92vh] bg-[#121211] border border-[#2A2A28] grid grid-cols-1 lg:grid-cols-12 overflow-hidden shadow-2xl">
+        {/* Top Controls */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close artwork viewer"
+          className="absolute top-3 right-3 z-20 min-h-[44px] min-w-[44px] inline-flex items-center justify-center bg-[#0F0F0E] text-[#F5F5F3] border border-[#2E2E2B] hover:bg-[#F5F5F3] hover:text-[#0F0F0E] transition-colors"
+        >
+          <X className="w-5 h-5" strokeWidth={1.5} />
+        </button>
+
+        {/* Left: High-Resolution Viewing Frame */}
+        <div className="lg:col-span-7 bg-[#181816] relative flex items-center justify-center min-h-[320px] md:min-h-[460px] lg:min-h-[600px] overflow-hidden p-6 md:p-10">
+          <div
+            onClick={toggleZoom}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleZoom();
+              }
+            }}
+            aria-label={zoomed ? 'Zoom out artwork view' : 'Zoom in artwork view'}
+            className={`relative w-full h-full min-h-[280px] md:min-h-[420px] cursor-zoom-in transition-transform duration-300 ease-out ${
+              zoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'
+            }`}
+          >
+            <GalleryImage
+              src={artwork.image}
+              alt={artwork.imageAlt}
+              title={artwork.title}
+              className="w-full h-full min-h-[280px] md:min-h-[420px] bg-transparent"
+              imgClassName="object-contain"
+              sizes="(max-width: 1024px) 100vw, 60vw"
+              objectPosition={artwork.objectPosition}
+            />
+          </div>
+
+          <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+            <div className="pointer-events-auto flex items-center gap-1 bg-[#0F0F0E]/95 border border-[#2E2E2B] p-1">
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label="Previous artwork"
+                className="w-9 h-9 inline-flex items-center justify-center text-[#F5F5F3] hover:bg-[#222220]"
+              >
+                <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+              <span className="px-2 text-xs text-[#8E8E8A] tabular-nums">
+                {currentIndex + 1} / {artworks.length}
+              </span>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Next artwork"
+                className="w-9 h-9 inline-flex items-center justify-center text-[#F5F5F3] hover:bg-[#222220]"
+              >
+                <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleZoom}
+              className="pointer-events-auto inline-flex items-center gap-1.5 bg-[#0F0F0E]/95 border border-[#2E2E2B] px-3 py-2 text-xs text-[#F5F5F3] hover:bg-[#222220]"
+            >
+              {zoomed ? (
+                <>
+                  <ZoomOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Reset Zoom</span>
+                </>
+              ) : (
+                <>
+                  <ZoomIn className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Inspect Detail</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Right: Museum Accession Metadata & Acquisition */}
+        <div className="lg:col-span-5 p-6 md:p-8 lg:p-10 overflow-y-auto max-h-[45vh] lg:max-h-[92vh] flex flex-col justify-between space-y-6">
+          <div className="space-y-5">
+            <div className="space-y-2 pr-10">
+              <p className="text-[10px] tracking-[0.16em] uppercase text-[#8E8E8A] tabular-nums">
+                {artwork.catalogCode} · {artwork.category} · Demonstration Content
+              </p>
+              <h2 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3] leading-tight">
+                {artwork.title}
+              </h2>
+            </div>
+
+            <p className="text-sm text-[#B8B8B3] leading-relaxed">
+              {artwork.description}
+            </p>
+
+            <dl className="divide-y divide-[#262624] border-t border-b border-[#262624] text-sm">
+              <div className="py-3 grid grid-cols-3 gap-4">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Medium</dt>
+                <dd className="col-span-2 text-[#F5F5F3]">{artwork.medium}</dd>
+              </div>
+              <div className="py-3 grid grid-cols-3 gap-4">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Dimensions</dt>
+                <dd className="col-span-2 text-[#F5F5F3] tabular-nums">{artwork.dimensions}</dd>
+              </div>
+              <div className="py-3 grid grid-cols-3 gap-4">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Year</dt>
+                <dd className="col-span-2 text-[#F5F5F3] tabular-nums">{artwork.year}</dd>
+              </div>
+              <div className="py-3 grid grid-cols-3 gap-4">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Edition</dt>
+                <dd className="col-span-2 text-[#F5F5F3]">{artwork.editionInfo}</dd>
+              </div>
+              <div className="py-3 grid grid-cols-3 gap-4">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Framing</dt>
+                <dd className="col-span-2 text-[#B8B8B3]">{artwork.framingNote}</dd>
+              </div>
+              <div className="py-3 grid grid-cols-3 gap-4">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Delivery</dt>
+                <dd className="col-span-2 text-[#B8B8B3]">{artwork.shippingNote}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="space-y-3 pt-2">
+            <div className="flex items-baseline justify-between">
+              <span className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
+                {artwork.availability}
+              </span>
+              <div className="text-right">
+                <p className="text-2xl font-light text-[#F5F5F3] tabular-nums">
+                  {artwork.demoPriceUsd !== null
+                    ? `$${artwork.demoPriceUsd.toLocaleString()}`
+                    : 'Upon Enquiry'}
+                </p>
+                <p className="text-[11px] text-[#8E8E8A]">{artwork.priceDisplayNote}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              {artwork.forSale && artwork.demoPriceUsd !== null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    addItem(artwork);
+                    onClose();
+                  }}
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#F5F5F3] text-[#0F0F0E] px-5 py-3 text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-white transition-colors"
+                >
+                  <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Add to Bag</span>
+                </button>
+              )}
+              <Link
+                href={`/contact?subject=${encodeURIComponent(`Enquiry: ${artwork.title}`)}`}
+                onClick={onClose}
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center border border-[#383835] text-[#F5F5F3] px-5 py-3 text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-[#1E1E1C] transition-colors"
+              >
+                Inquire
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Artist Studio Portfolio & Gallery",
+  "description": "Authentic fine artist portfolio, curated works gallery, collector shop, exhibitions, awards, commissions, journal, and studio contact.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

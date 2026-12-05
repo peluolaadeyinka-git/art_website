@@ -1,0 +1,83 @@
+import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
+import './globals.css';
+import { CartProvider } from '@/components/CartProvider';
+import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
+import { CartDrawer } from '@/components/CartDrawer';
+import { ARTIST_PROFILE } from '@/data/artist';
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
+
+const appUrl = process.env.APP_URL || 'http://localhost:3000';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
+  title: {
+    default: `${ARTIST_PROFILE.artistName} — Contemporary Art Studio & Gallery`,
+    template: `%s | ${ARTIST_PROFILE.artistName}`,
+  },
+  description:
+    'Explore selected artworks, available originals and editions, exhibition archive, recognition, commissions, and studio journal.',
+  openGraph: {
+    type: 'website',
+    siteName: `${ARTIST_PROFILE.artistName} Studio`,
+    title: `${ARTIST_PROFILE.artistName} — Contemporary Art Studio & Gallery`,
+    description:
+      'Explore selected artworks, available originals and editions, exhibition archive, recognition, commissions, and studio journal.',
+    images: [
+      {
+        url: '/images/hero_studio_painting_1796458023993.jpg',
+        width: 1200,
+        height: 675,
+        alt: 'Demonstration studio painting resting in sunlit atelier',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${ARTIST_PROFILE.artistName} — Contemporary Art Studio & Gallery`,
+    description:
+      'Explore selected artworks, available originals and editions, exhibition archive, recognition, commissions, and studio journal.',
+    images: ['/images/hero_studio_painting_1796458023993.jpg'],
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: `${ARTIST_PROFILE.artistName} Studio & Gallery`,
+    url: appUrl,
+    description: ARTIST_PROFILE.disciplineLine,
+  };
+
+  return (
+    <html lang="en" className={jakarta.variable}>
+      <body
+        suppressHydrationWarning
+        className="min-h-screen flex flex-col bg-[#0F0F0E] text-[#F5F5F3]"
+      >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <CartProvider>
+          <SiteHeader />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
+          <CartDrawer />
+        </CartProvider>
+      </body>
+    </html>
+  );
+}

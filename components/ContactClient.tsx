@@ -1,0 +1,281 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { ArrowUpRight, CheckCircle2, Info, ExternalLink } from 'lucide-react';
+import { ARTIST_PROFILE } from '@/data/artist';
+
+export function ContactClient({ initialSubject = '' }: { initialSubject?: string }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState(initialSubject || 'General Studio Enquiry');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!name.trim() || !email.trim() || !email.includes('@') || !message.trim()) {
+      setError('Please enter your name, a valid email address, and your message.');
+      return;
+    }
+    setSubmittedRef(`ENQ-${Math.floor(10000 + Math.random() * 90000)}`);
+  };
+
+  return (
+    <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-14 md:py-20 space-y-16">
+      {/* Header */}
+      <div className="border-b border-[#2A2A28] pb-8 space-y-4">
+        <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
+          Studio &amp; Representation · Editable Placeholders
+        </p>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <h1 className="text-4xl md:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
+            Contact
+          </h1>
+          <p className="text-xs uppercase tracking-[0.06em] text-[#B8B8B3] max-w-xl leading-relaxed">
+            For artwork acquisitions, exhibition loans, press interviews, or studio visits. Replace all placeholder details in data/artist.ts.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        {/* Left: Studio Details, Socials & Representation */}
+        <div className="lg:col-span-5 space-y-10">
+          <div className="space-y-6">
+            <h2 className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#8E8E8A]">
+              Direct Studio Information
+            </h2>
+            <dl className="divide-y divide-[#2A2A28] border-t border-b border-[#2A2A28]">
+              <div className="py-4 space-y-1">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#7A7A76]">
+                  Contact Email
+                </dt>
+                <dd className="text-sm text-[#F5F5F3] break-all">
+                  {ARTIST_PROFILE.contact.email}
+                </dd>
+              </div>
+
+              <div className="py-4 space-y-1">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#7A7A76]">
+                  Telephone (Optional)
+                </dt>
+                <dd className="text-sm text-[#B8B8B3]">
+                  {ARTIST_PROFILE.contact.phone || 'Not supplied'}
+                </dd>
+              </div>
+
+              <div className="py-4 space-y-1">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#7A7A76]">
+                  Studio Location
+                </dt>
+                <dd className="text-sm text-[#F5F5F3]">
+                  {ARTIST_PROFILE.contact.studioAddress}
+                </dd>
+                <dd className="text-xs text-[#8E8E8A] pt-1">
+                  {ARTIST_PROFILE.contact.visitingHoursNote}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Commission Enquiry Link */}
+          <div className="border border-[#2A2A28] bg-[#141413] p-6 space-y-3">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
+              Personalised Artwork
+            </p>
+            <h3 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3]">
+              Commission Enquiries
+            </h3>
+            <p className="text-sm text-[#9A9A95] leading-relaxed">
+              Looking for bespoke dimensions or a site-specific work? Use the dedicated commission brief form.
+            </p>
+            <div className="pt-1">
+              <Link
+                href="/commissions"
+                className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] font-medium text-[#F5F5F3] hover:text-white underline underline-offset-4"
+              >
+                <span>Open Commission Request Form</span>
+                <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </Link>
+            </div>
+          </div>
+
+          {/* Gallery / Representation Information */}
+          <div className="space-y-3 border-t border-[#2A2A28] pt-6">
+            <h2 className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#8E8E8A]">
+              Gallery &amp; Representation
+            </h2>
+            <p className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
+              {ARTIST_PROFILE.contact.representation.galleryName}
+            </p>
+            <p className="text-xs text-[#8E8E8A]">
+              {ARTIST_PROFILE.contact.representation.galleryLocation}
+            </p>
+            <p className="text-sm text-[#9A9A95] leading-relaxed">
+              {ARTIST_PROFILE.contact.representation.galleryNote}
+            </p>
+          </div>
+
+          {/* Social Media Channels */}
+          <div id="social-channels" className="space-y-4 border-t border-[#2A2A28] pt-6">
+            <h2 className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#8E8E8A]">
+              Social Channels
+            </h2>
+            <p className="text-xs text-[#8E8E8A] leading-relaxed">
+              No social handles have been invented. Supply real profile URLs in data/artist.ts to activate live links.
+            </p>
+            <ul className="divide-y divide-[#2A2A28] border-t border-b border-[#2A2A28]">
+              {ARTIST_PROFILE.socialLinks.map((social) => (
+                <li
+                  key={social.platform}
+                  className="py-3 flex items-center justify-between gap-4 text-sm"
+                >
+                  <span className="text-xs uppercase tracking-[0.12em] font-medium text-[#F5F5F3]">
+                    {social.platform}
+                  </span>
+                  {social.isConfigured && social.url ? (
+                    <a
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs text-[#F5F5F3] hover:underline"
+                    >
+                      <span>{social.handlePlaceholder}</span>
+                      <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </a>
+                  ) : (
+                    <span className="text-xs text-[#7A7A76]">
+                      {social.handlePlaceholder}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* Right: General Enquiry Form */}
+        <div className="lg:col-span-7 bg-[#141413] border border-[#2A2A28] p-6 md:p-10 space-y-6">
+          <div className="space-y-2">
+            <h2 className="text-2xl md:text-3xl font-light uppercase tracking-wide text-[#F5F5F3]">
+              General Studio Enquiry
+            </h2>
+            <p className="text-sm text-[#9A9A95] leading-relaxed">
+              Send a message regarding available works, viewing appointments, press, or exhibition enquiries.
+            </p>
+          </div>
+
+          <div className="border border-[#2A2A28] bg-[#181816] p-4 flex items-start gap-3 text-xs text-[#B8B8B3]">
+            <Info className="w-4 h-4 text-[#F5F5F3] shrink-0 mt-0.5" strokeWidth={1.5} />
+            <p className="leading-relaxed">
+              {ARTIST_PROFILE.externalIntegrationsNotice.enquiryDelivery}
+            </p>
+          </div>
+
+          {submittedRef ? (
+            <div className="border border-[#2A2A28] bg-[#0F0F0E] p-6 space-y-4">
+              <div className="flex items-center gap-2 text-[#F5F5F3]">
+                <CheckCircle2 className="w-5 h-5" strokeWidth={1.5} />
+                <span className="text-[11px] font-medium uppercase tracking-[0.14em]">
+                  Enquiry Preview Recorded
+                </span>
+              </div>
+              <h3 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3]">
+                Reference {submittedRef}
+              </h3>
+              <p className="text-sm text-[#B8B8B3] leading-relaxed">
+                Thank you, {name}. Your message regarding “{subject}” passed validation in preview mode. Email delivery requires configuring an external mail provider or API route.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmittedRef(null);
+                  setMessage('');
+                }}
+                className="px-5 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium bg-[#F5F5F3] text-[#0F0F0E] hover:bg-white transition-colors"
+              >
+                Write Another Message
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {error && (
+                <p className="text-xs text-[#FCA5A5] bg-[#450A0A] border border-[#7F1D1D] px-4 py-3">
+                  {error}
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-name" className="block text-[11px] uppercase tracking-[0.12em] text-[#9A9A95]">
+                    Full Name
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-email" className="block text-[11px] uppercase tracking-[0.12em] text-[#9A9A95]">
+                    Email Address
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="contact-subject" className="block text-[11px] uppercase tracking-[0.12em] text-[#9A9A95]">
+                  Subject
+                </label>
+                <input
+                  id="contact-subject"
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] focus:outline-none focus:border-[#F5F5F3]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="contact-message" className="block text-[11px] uppercase tracking-[0.12em] text-[#9A9A95]">
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={5}
+                  required
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Write your enquiry regarding works, studio visits, or press..."
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full sm:w-auto min-h-[44px] px-7 py-3 bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-white transition-colors"
+              >
+                Preview Enquiry Submission
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

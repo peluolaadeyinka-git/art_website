@@ -1,0 +1,308 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { X, Plus, Minus, Trash2, CheckCircle2, Info } from 'lucide-react';
+import { useCart } from '@/components/CartProvider';
+import { GalleryImage } from '@/components/GalleryImage';
+import { ARTIST_PROFILE } from '@/data/artist';
+
+export function CartDrawer() {
+  const {
+    items,
+    isOpen,
+    closeCart,
+    removeItem,
+    updateQuantity,
+    clearCart,
+    subtotalUsd,
+  } = useCart();
+
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerEmail, setBuyerEmail] = useState('');
+  const [shippingCity, setShippingCity] = useState('');
+  const [collectorNote, setCollectorNote] = useState('');
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeCart();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, closeCart]);
+
+  if (!isOpen) return null;
+
+  const handleReservationSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!buyerName.trim() || !buyerEmail.trim() || !buyerEmail.includes('@')) {
+      setFormError('Please provide your name and a valid email address.');
+      return;
+    }
+    const refId = `ACQ-${Math.floor(100000 + Math.random() * 900000)}`;
+    setSubmittedRef(refId);
+    clearCart();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Collector Bag"
+    >
+      <div
+        className="absolute inset-0"
+        onClick={closeCart}
+        aria-hidden="true"
+      />
+      <aside className="relative z-10 w-full max-w-md bg-[#121211] text-[#F5F5F3] h-full flex flex-col border-l border-[#2A2A28] shadow-2xl">
+        <div className="px-6 py-5 border-b border-[#2A2A28] flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-light uppercase tracking-[0.14em] text-[#F5F5F3]">
+              Collector Bag
+            </h2>
+            <p className="text-[11px] uppercase tracking-[0.1em] text-[#8E8E8A] mt-0.5">
+              Demonstration acquisition preview
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={closeCart}
+            aria-label="Close collector bag"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#F5F5F3] hover:text-white transition-colors"
+          >
+            <X className="w-5 h-5" strokeWidth={1.5} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+          {submittedRef ? (
+            <div className="border border-[#2A2A28] bg-[#181816] p-6 space-y-4">
+              <div className="flex items-center gap-2 text-[#F5F5F3]">
+                <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span className="text-[11px] font-medium tracking-[0.14em] uppercase">
+                  Preview Summary Recorded
+                </span>
+              </div>
+              <h3 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3]">
+                Reference {submittedRef}
+              </h3>
+              <p className="text-sm text-[#B8B8B3] leading-relaxed">
+                Thank you, {buyerName}. Live payment processing and automated email dispatch are not yet connected, so no charge was made and no message was transmitted externally.
+              </p>
+              <p className="text-xs text-[#8E8E8A] leading-relaxed">
+                External configuration required: connect Stripe (for live checkout) and a server-side email route before accepting live collector orders.
+              </p>
+              <div className="pt-2 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmittedRef(null);
+                    closeCart();
+                  }}
+                  className="px-4 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium bg-[#F5F5F3] text-[#0F0F0E] hover:bg-white transition-colors"
+                >
+                  Return to Gallery
+                </button>
+                <Link
+                  href="/contact"
+                  onClick={closeCart}
+                  className="px-4 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium border border-[#383835] text-[#F5F5F3] hover:bg-[#1E1E1C] transition-colors"
+                >
+                  Open Contact
+                </Link>
+              </div>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="py-12 text-center space-y-4">
+              <p className="text-xl font-light uppercase tracking-[0.1em] text-[#F5F5F3]">
+                Your collector bag is empty.
+              </p>
+              <p className="text-sm text-[#8E8E8A] max-w-xs mx-auto leading-relaxed">
+                Explore available demonstration paintings, works on paper, and editions in the shop.
+              </p>
+              <Link
+                href="/shop"
+                onClick={closeCart}
+                className="inline-flex items-center justify-center px-5 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium bg-[#F5F5F3] text-[#0F0F0E] hover:bg-white transition-colors"
+              >
+                Browse Available Works
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-5">
+                {items.map(({ artwork, quantity }) => (
+                  <div
+                    key={artwork.id}
+                    className="flex gap-4 pb-5 border-b border-[#262624]"
+                  >
+                    <GalleryImage
+                      src={artwork.image}
+                      alt={artwork.imageAlt}
+                      title={artwork.title}
+                      className="w-20 h-24 shrink-0 border border-[#2A2A28]"
+                      sizes="80px"
+                    />
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <p className="text-[10px] text-[#8E8E8A] tracking-[0.14em] uppercase">
+                        {artwork.catalogCode} · Demo Work
+                      </p>
+                      <h3 className="text-sm font-normal uppercase tracking-wide text-[#F5F5F3] leading-snug">
+                        {artwork.title}
+                      </h3>
+                      <p className="text-xs text-[#8E8E8A] truncate">
+                        {artwork.editionInfo}
+                      </p>
+                      <div className="flex items-center justify-between pt-2">
+                        <span className="text-sm font-medium text-[#F5F5F3] tabular-nums">
+                          ${((artwork.demoPriceUsd ?? 0) * quantity).toLocaleString()}
+                        </span>
+
+                        <div className="flex items-center gap-2">
+                          {!artwork.isUniqueOriginal ? (
+                            <div className="inline-flex items-center border border-[#2A2A28] bg-[#181816]">
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(artwork.id, quantity - 1)}
+                                aria-label={`Decrease quantity of ${artwork.title}`}
+                                className="w-8 h-8 inline-flex items-center justify-center text-[#F5F5F3] hover:bg-[#242422]"
+                              >
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              <span className="w-7 text-center text-xs tabular-nums">
+                                {quantity}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(artwork.id, quantity + 1)}
+                                aria-label={`Increase quantity of ${artwork.title}`}
+                                className="w-8 h-8 inline-flex items-center justify-center text-[#F5F5F3] hover:bg-[#242422]"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] uppercase tracking-wider text-[#8E8E8A]">1 of 1</span>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => removeItem(artwork.id)}
+                            aria-label={`Remove ${artwork.title} from bag`}
+                            className="p-2 text-[#8E8E8A] hover:text-white transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border border-[#2A2A28] bg-[#181816] p-4 space-y-2 text-xs text-[#B8B8B3]">
+                <div className="flex items-start gap-2">
+                  <Info className="w-4 h-4 text-[#F5F5F3] shrink-0 mt-0.5" strokeWidth={1.5} />
+                  <p className="leading-relaxed">
+                    {ARTIST_PROFILE.externalIntegrationsNotice.paymentGateway}
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleReservationSubmit} className="space-y-4 pt-2">
+                <h3 className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8E8E8A]">
+                  Collector Acquisition Request
+                </h3>
+
+                {formError && (
+                  <p className="text-xs text-[#FCA5A5] bg-[#450A0A] border border-[#7F1D1D] px-3 py-2">
+                    {formError}
+                  </p>
+                )}
+
+                <div className="space-y-1">
+                  <label htmlFor="bag-name" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
+                    Full Name
+                  </label>
+                  <input
+                    id="bag-name"
+                    type="text"
+                    required
+                    value={buyerName}
+                    onChange={(e) => setBuyerName(e.target.value)}
+                    placeholder="Collector name"
+                    className="w-full px-3 py-2 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="bag-email" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
+                    Email Address
+                  </label>
+                  <input
+                    id="bag-email"
+                    type="email"
+                    required
+                    value={buyerEmail}
+                    onChange={(e) => setBuyerEmail(e.target.value)}
+                    placeholder="collector@example.com"
+                    className="w-full px-3 py-2 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="bag-city" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
+                    Shipping Destination
+                  </label>
+                  <input
+                    id="bag-city"
+                    type="text"
+                    value={shippingCity}
+                    onChange={(e) => setShippingCity(e.target.value)}
+                    placeholder="City, Country"
+                    className="w-full px-3 py-2 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="bag-note" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
+                    Notes (Optional)
+                  </label>
+                  <textarea
+                    id="bag-note"
+                    rows={2}
+                    value={collectorNote}
+                    onChange={(e) => setCollectorNote(e.target.value)}
+                    placeholder="Framing preference or viewing question"
+                    className="w-full px-3 py-2 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                  />
+                </div>
+
+                <div className="pt-3 border-t border-[#262624] space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-[#9A9A95]">Demo Subtotal</span>
+                    <span className="font-medium text-[#F5F5F3] tabular-nums">
+                      ${subtotalUsd.toLocaleString()}
+                    </span>
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full min-h-[44px] bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium py-3 px-4 hover:bg-white transition-colors"
+                  >
+                    Generate Acquisition Request
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
