@@ -97,7 +97,7 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '[Shipping Placeholder — Insured fine-art freight]',
     description:
       'Demonstration vertical canvas entry displaying warm umber patina and quiet spatial balance. Update with verified dimensions, exhibition history, and acquisition terms.',
-    image: '/images/artwork_monolith_canvas_1796458024573.jpg',
+    image: '/images/20211115_140118.jpg',
     imageAlt: 'Demonstration vertical abstract painting in earth umber, graphite, and chalk gesso',
     aspect: 'portrait',
   },
