@@ -75,11 +75,18 @@ export function HomeClient() {
   useEffect(() => {
     if (isHeroPaused || selectedArtwork) return;
 
-    const id = window.setInterval(() => {
+    let intervalId: number | undefined;
+    const firstTimeoutId = window.setTimeout(() => {
       setFeaturedIndex((current) => (current + 1) % SHOWCASE_WORKS.length);
-    }, SHOWCASE_ROTATION_MS);
+      intervalId = window.setInterval(() => {
+        setFeaturedIndex((current) => (current + 1) % SHOWCASE_WORKS.length);
+      }, SHOWCASE_ROTATION_MS);
+    }, SHOWCASE_ROTATION_MS / 2);
 
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(firstTimeoutId);
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+    };
   }, [isHeroPaused, selectedArtwork]);
 
   const upcomingExh = EXHIBITIONS.find((e) => e.status === 'Upcoming') ?? EXHIBITIONS[0];
