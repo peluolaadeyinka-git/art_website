@@ -58,7 +58,6 @@ export function HomeClient() {
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
   const [featuredIndex, setFeaturedIndex] = useState(2);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
 
   // Used in the curatorial collage below, which stays fixed.
   const leftThumbWork = ARTWORKS[1];
@@ -74,14 +73,14 @@ export function HomeClient() {
     ARTWORKS[1];
 
   useEffect(() => {
-    if (isHeroPaused || selectedArtwork || prefersReducedMotion) return;
+    if (isHeroPaused || selectedArtwork) return;
 
     const id = window.setInterval(() => {
       setFeaturedIndex((current) => (current + 1) % SHOWCASE_WORKS.length);
     }, SHOWCASE_ROTATION_MS);
 
     return () => window.clearInterval(id);
-  }, [isHeroPaused, selectedArtwork, prefersReducedMotion]);
+  }, [isHeroPaused, selectedArtwork]);
 
   const upcomingExh = EXHIBITIONS.find((e) => e.status === 'Upcoming') ?? EXHIBITIONS[0];
   const latestPost = JOURNAL_POSTS[0];
