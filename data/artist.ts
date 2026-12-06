@@ -51,9 +51,9 @@ export interface ArtistProfile {
  */
 export const ARTIST_PROFILE: ArtistProfile = {
   artistName: 'Peluola Akinkunmi Paul',
-  studioWordmark: 'Kpeluola',
-  heroBrand: 'Kpeluola Art',
-  heroName: 'Akinkumi Peluola',
+  studioWordmark: 'Kpeluola Art',
+  heroBrand: 'Akinkumi',
+  heroName: 'Peluola',
   disciplineLine: '[Primary Discipline — e.g. Contemporary Painting & Works on Paper]',
   location: '[Studio City, Country — Editable]',
   heroTitle: 'Works shaped by mineral pigment, raw linen, and patient observation.',
