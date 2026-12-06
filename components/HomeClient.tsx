@@ -142,7 +142,7 @@ export function HomeClient() {
             {/* Top-left oversized word */}
             <div className="md:col-span-4 z-20 md:self-start md:pt-2">
               <h1 className="text-[clamp(2.85rem,7.2vw,6.25rem)] font-light uppercase tracking-[-0.025em] leading-[0.88] text-[#F5F5F3] md:whitespace-nowrap">
-                [ARTIST]
+                {ARTIST_PROFILE.studioWordmark}
               </h1>
               {/* Left flanking small portrait card */}
               <div className="mt-10 md:mt-20 flex md:justify-end md:pr-6">
@@ -235,7 +235,7 @@ export function HomeClient() {
           {/* Bottom-right oversized overlapping word */}
           <div className="mt-4 md:-mt-10 relative z-20 flex justify-end pointer-events-none">
             <p className="text-[clamp(2.85rem,7.2vw,6.25rem)] font-light uppercase tracking-[-0.025em] leading-[0.88] text-[#F5F5F3]">
-              [NAME]
+              {ARTIST_PROFILE.artistName}
             </p>
           </div>
         </div>
@@ -244,7 +244,7 @@ export function HomeClient() {
       {/* SECTION 2: Staggered Two-Tone Typographic Statement */}
       <section className="max-w-[1400px] mx-auto px-6 md:px-10 py-14 md:py-24">
         <div className="space-y-1.5 text-2xl sm:text-4xl lg:text-[2.75rem] font-light uppercase leading-[1.15] tracking-[-0.015em]">
-          <p className="text-[#F5F5F3]">{ARTIST_PROFILE.artistName} STUDIO</p>
+          <p className="text-[#F5F5F3]">{ARTIST_PROFILE.studioWordmark} STUDIO</p>
           <p className="text-[#686865] pl-[5%] sm:pl-[6%]">IS PLEASED TO PRESENT</p>
           <p className="text-[#F5F5F3] pl-[12%] sm:pl-[16%]">AN ONGOING BODY OF WORK</p>
           <p className="text-[#686865] pl-[22%] sm:pl-[30%]">EXPLORING PIGMENT, TEXTURE</p>

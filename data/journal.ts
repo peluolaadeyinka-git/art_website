@@ -36,7 +36,7 @@ export const JOURNAL_POSTS: JournalPost[] = [
     image: '/images/exhibition_gallery_view_1796458025202.jpg',
     imageAlt: 'Demonstration gallery room showing large-scale canvases and framed drawings under skylight',
     excerpt:
-      'Placeholder announcement introducing [Artist Name]’s upcoming exhibition dates, preview evening details, and a preview of the new mineral-pigment works.',
+      'Placeholder announcement introducing Akinkumi Pelulola Akinkunmi Paul’s upcoming exhibition dates, preview evening details, and a preview of the new mineral-pigment works.',
     pullQuote:
       '[Editable Quote — Add a brief curatorial line or exhibition opening remark from the gallery or artist.]',
     paragraphs: [
