@@ -51,9 +51,9 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '[Shipping Placeholder — Crated art courier or studio collection]',
     description:
       'Demonstration artwork entry showing high-resolution canvas texture and catalog metadata layout. Replace this text with the artist’s notes on composition, pigment layers, and provenance.',
-    image: '/images/artwork_oil_horizon_1796458024395.jpg',
-    imageAlt: 'Demonstration oil painting on raw linen in mineral blue, chalk white, and charcoal tones',
-    aspect: 'landscape',
+    image: '/images/20211102_144309.jpg',
+    imageAlt: 'Sample Work I — Mineral Horizon Study, portrait artwork photograph',
+    aspect: 'portrait',
   },
   {
     id: 'demo-work-02',
@@ -74,8 +74,8 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '[Shipping Placeholder — Flat-packed archival art box]',
     description:
       'Demonstration work on paper illustrating deckle-edge framing and archival paper details. Replace with actual paper weight, ink recipe, and series context.',
-    image: '/images/artwork_botanical_etching_1796458022306.jpg',
-    imageAlt: 'Demonstration ink and charcoal botanical-geological study on cotton rag paper',
+    image: '/images/20211115_140817.jpg',
+    imageAlt: 'Sample Work II — Drypoint & Sumi Flora Study, portrait artwork photograph',
     aspect: 'portrait',
   },
   {
