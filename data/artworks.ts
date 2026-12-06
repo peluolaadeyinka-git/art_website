@@ -120,9 +120,9 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '[Shipping Placeholder — Dedicated art transport arranged by enquiry]',
     description:
       'Demonstration studio-scale work photographed in natural north window light. Ideal for showing large architectural commissions or museum-scale pieces.',
-    image: '/images/hero_studio_painting_1796458023993.jpg',
-    imageAlt: 'Demonstration large-scale textured painting resting in a sunlit plaster studio',
-    aspect: 'landscape',
+    image: '/images/20211102_145502.jpg',
+    imageAlt: 'Sample Work IV — Large Studio Relief Canvas, portrait artwork photograph',
+    aspect: 'portrait',
   },
   {
     id: 'demo-work-05',
@@ -143,10 +143,10 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '[Shipping Placeholder — Rigid archival tube or flat folio]',
     description:
       'Demonstration limited-edition print demonstrating multi-quantity cart support versus one-of-one originals. Replace with actual edition size, printer details, and pricing.',
-    image: '/images/artwork_oil_horizon_1796458024395.jpg',
-    imageAlt: 'Demonstration limited-edition archival print detail of mineral blue brushwork',
+    image: '/images/20211102_145745.jpg',
+    imageAlt: 'Sample Edition I — Archival Pigment Print, portrait artwork photograph',
     objectPosition: 'center center',
-    aspect: 'landscape',
+    aspect: 'portrait',
   },
   {
     id: 'demo-work-06',
