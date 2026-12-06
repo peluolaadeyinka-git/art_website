@@ -85,7 +85,7 @@ export function HomeClient() {
                   type="button"
                   onClick={() => setSelectedArtwork(leftThumbWork)}
                   aria-label={`Inspect ${leftThumbWork.title}`}
-                  className="group relative w-32 h-32 sm:w-36 sm:h-36 border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
                 >
                   <GalleryImage
                     src={leftThumbWork.image}
@@ -136,7 +136,7 @@ export function HomeClient() {
                   type="button"
                   onClick={() => setSelectedArtwork(rightThumbOne)}
                   aria-label={`Inspect ${rightThumbOne.title}`}
-                  className="group relative w-32 h-32 sm:w-36 sm:h-36 border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
                 >
                   <GalleryImage
                     src={rightThumbOne.image}
@@ -158,7 +158,7 @@ export function HomeClient() {
                   type="button"
                   onClick={() => setSelectedArtwork(rightThumbTwo)}
                   aria-label={`Inspect ${rightThumbTwo.title}`}
-                  className="group relative w-32 h-32 sm:w-36 sm:h-36 border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
                 >
                   <GalleryImage
                     src={rightThumbTwo.image}
