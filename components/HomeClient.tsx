@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Plus, Check } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
 import { ARTWORKS, Artwork } from '@/data/artworks';
@@ -12,7 +12,7 @@ import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
 const SHOWCASE_WORKS = ARTWORKS.slice(0, 4);
-const SHOWCASE_ROTATION_MS = 4500;
+const SHOWCASE_ROTATION_MS = 5000;
 
 interface PreviewSlideProps {
   work: Artwork;
@@ -22,18 +22,16 @@ interface PreviewSlideProps {
 }
 
 function PreviewSlide({ work, sizes, priority = false, imgClassName }: PreviewSlideProps) {
-  const reduceMotion = useReducedMotion();
-
   return (
     <AnimatePresence initial={false}>
       <motion.div
         key={work.id}
         className="absolute inset-0"
-        initial={reduceMotion ? { opacity: 0 } : { x: '-100%' }}
-        animate={{ x: 0, opacity: 1 }}
-        exit={reduceMotion ? { opacity: 0 } : { x: '100%' }}
+        initial={{ x: '-100%' }}
+        animate={{ x: 0 }}
+        exit={{ x: '100%' }}
         transition={{
-          duration: reduceMotion ? 0.2 : 0.8,
+          duration: 1.1,
           ease: [0.22, 1, 0.36, 1],
         }}
       >
@@ -75,18 +73,11 @@ export function HomeClient() {
   useEffect(() => {
     if (isHeroPaused || selectedArtwork) return;
 
-    let intervalId: number | undefined;
-    const firstTimeoutId = window.setTimeout(() => {
+    const id = window.setInterval(() => {
       setFeaturedIndex((current) => (current + 1) % SHOWCASE_WORKS.length);
-      intervalId = window.setInterval(() => {
-        setFeaturedIndex((current) => (current + 1) % SHOWCASE_WORKS.length);
-      }, SHOWCASE_ROTATION_MS);
-    }, SHOWCASE_ROTATION_MS / 2);
+    }, SHOWCASE_ROTATION_MS);
 
-    return () => {
-      window.clearTimeout(firstTimeoutId);
-      if (intervalId !== undefined) window.clearInterval(intervalId);
-    };
+    return () => window.clearInterval(id);
   }, [isHeroPaused, selectedArtwork]);
 
   const upcomingExh = EXHIBITIONS.find((e) => e.status === 'Upcoming') ?? EXHIBITIONS[0];
