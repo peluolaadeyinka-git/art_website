@@ -141,8 +141,8 @@ export function HomeClient() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center relative">
             {/* Top-left oversized word */}
             <div className="md:col-span-4 z-20 md:self-start md:pt-2">
-              <h1 className="text-[clamp(2.85rem,7.2vw,6.25rem)] font-light uppercase tracking-[-0.025em] leading-[0.88] text-[#F5F5F3] md:whitespace-nowrap">
-                {ARTIST_PROFILE.studioWordmark}
+              <h1 className="text-[clamp(2.85rem,7.2vw,6.25rem)] font-light uppercase tracking-[-0.025em] leading-[0.88] text-[#F5F5F3]">
+                {ARTIST_PROFILE.heroBrand}
               </h1>
               {/* Left flanking small portrait card */}
               <div className="mt-10 md:mt-20 flex md:justify-end md:pr-6">
@@ -235,7 +235,7 @@ export function HomeClient() {
           {/* Bottom-right oversized overlapping word */}
           <div className="mt-4 md:-mt-10 relative z-20 flex justify-end pointer-events-none">
             <p className="text-[clamp(2.85rem,7.2vw,6.25rem)] font-light uppercase tracking-[-0.025em] leading-[0.88] text-[#F5F5F3]">
-              {ARTIST_PROFILE.artistName}
+              {ARTIST_PROFILE.heroName}
             </p>
           </div>
         </div>

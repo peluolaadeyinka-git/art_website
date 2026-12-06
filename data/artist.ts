@@ -8,6 +8,8 @@ export interface SocialLinkConfig {
 export interface ArtistProfile {
   artistName: string;
   studioWordmark: string;
+  heroBrand: string;
+  heroName: string;
   disciplineLine: string;
   location: string;
   heroTitle: string;
@@ -48,17 +50,19 @@ export interface ArtistProfile {
  * No biographical facts, contact details, or social accounts have been invented.
  */
 export const ARTIST_PROFILE: ArtistProfile = {
-  artistName: 'Akinkumi Pelulola Akinkunmi Paul',
+  artistName: 'Peluola Akinkunmi Paul',
   studioWordmark: 'Kpeluola',
+  heroBrand: 'Kpeluola Art',
+  heroName: 'Akinkumi Peluola',
   disciplineLine: '[Primary Discipline — e.g. Contemporary Painting & Works on Paper]',
   location: '[Studio City, Country — Editable]',
   heroTitle: 'Works shaped by mineral pigment, raw linen, and patient observation.',
   heroSubtitle:
-    'Demonstration studio presentation. Replace this introductory line with Akinkumi Pelulola Akinkunmi Paul’s own artistic voice, medium focus, and current studio direction in data/artist.ts.',
+    'Demonstration studio presentation. Replace this introductory line with Peluola Akinkunmi Paul’s own artistic voice, medium focus, and current studio direction in data/artist.ts.',
   statementPullQuote:
     '[Artist Statement Quote Placeholder — Insert a 1–2 sentence reflection on your materials, process, and visual inquiry.]',
   biographyParagraphs: [
-    '[Biography Paragraph 1 — Placeholder] Introduce Akinkumi Pelulola Akinkunmi Paul’s background, formative visual influences, and the geographic or cultural context that anchors the studio practice.',
+    '[Biography Paragraph 1 — Placeholder] Introduce Peluola Akinkunmi Paul’s background, formative visual influences, and the geographic or cultural context that anchors the studio practice.',
     '[Biography Paragraph 2 — Placeholder] Detail formal training, apprenticeships, residencies, or self-directed studio research, along with the core mediums—such as oil, earth pigments, printmaking, or works on paper—explored over recent years.',
     '[Biography Paragraph 3 — Placeholder] Summarize notable collections, institutional recognition, and what drives the artist’s current body of work.',
   ],
