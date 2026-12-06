@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, Plus, Check } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
 import { ARTWORKS, Artwork } from '@/data/artworks';
@@ -10,15 +11,77 @@ import { JOURNAL_POSTS } from '@/data/journal';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
+const SHOWCASE_WORKS = ARTWORKS.slice(0, 4);
+const SHOWCASE_ROTATION_MS = 4500;
+
+interface PreviewSlideProps {
+  work: Artwork;
+  sizes: string;
+  priority?: boolean;
+  imgClassName?: string;
+}
+
+function PreviewSlide({ work, sizes, priority = false, imgClassName }: PreviewSlideProps) {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <AnimatePresence initial={false}>
+      <motion.div
+        key={work.id}
+        className="absolute inset-0"
+        initial={reduceMotion ? { opacity: 0 } : { x: '-100%' }}
+        animate={{ x: 0, opacity: 1 }}
+        exit={reduceMotion ? { opacity: 0 } : { x: '100%' }}
+        transition={{
+          duration: reduceMotion ? 0.2 : 0.8,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+      >
+        <GalleryImage
+          src={work.image}
+          alt={work.imageAlt}
+          title={work.title}
+          priority={priority}
+          className="w-full h-full"
+          imgClassName={imgClassName}
+          sizes={sizes}
+          objectPosition={work.objectPosition}
+        />
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
 export function HomeClient() {
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+  const [featuredIndex, setFeaturedIndex] = useState(2);
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
-  const centerHeroWork = ARTWORKS[2]; // Monolith canvas vertical
-  const leftThumbWork = ARTWORKS[1]; // Botanical etching
-  const rightThumbOne = ARTWORKS[0]; // Oil horizon
-  const rightThumbTwo = ARTWORKS[3]; // Studio relief
+  // Used in the curatorial collage below, which stays fixed.
+  const leftThumbWork = ARTWORKS[1];
+
+  const featuredWork = SHOWCASE_WORKS[featuredIndex] ?? ARTWORKS[2];
+  const upcomingWork =
+    SHOWCASE_WORKS[(featuredIndex + 1) % SHOWCASE_WORKS.length] ?? ARTWORKS[3];
+  const previousWork =
+    SHOWCASE_WORKS[(featuredIndex - 1 + SHOWCASE_WORKS.length) % SHOWCASE_WORKS.length] ??
+    ARTWORKS[0];
+  const earlierWork =
+    SHOWCASE_WORKS[(featuredIndex - 2 + SHOWCASE_WORKS.length) % SHOWCASE_WORKS.length] ??
+    ARTWORKS[1];
+
+  useEffect(() => {
+    if (isHeroPaused || selectedArtwork || prefersReducedMotion) return;
+
+    const id = window.setInterval(() => {
+      setFeaturedIndex((current) => (current + 1) % SHOWCASE_WORKS.length);
+    }, SHOWCASE_ROTATION_MS);
+
+    return () => window.clearInterval(id);
+  }, [isHeroPaused, selectedArtwork, prefersReducedMotion]);
 
   const upcomingExh = EXHIBITIONS.find((e) => e.status === 'Upcoming') ?? EXHIBITIONS[0];
   const latestPost = JOURNAL_POSTS[0];
@@ -70,7 +133,12 @@ export function HomeClient() {
   return (
     <div className="bg-[#0F0F0E] text-[#F5F5F3] overflow-x-clip">
       {/* SECTION 1: Oversized Split-Overlap Hero */}
-      <section className="max-w-[1400px] mx-auto px-6 md:px-10 pt-8 pb-20 md:pt-12 md:pb-28">
+      <section
+        className="max-w-[1400px] mx-auto px-6 md:px-10 pt-8 pb-20 md:pt-12 md:pb-28"
+        data-hero-rotation="true"
+        onFocusCapture={() => setIsHeroPaused(true)}
+        onBlurCapture={() => setIsHeroPaused(false)}
+      >
         <div className="relative">
           {/* Desktop Overlapping Composition */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center relative">
@@ -79,21 +147,18 @@ export function HomeClient() {
               <h1 className="text-[clamp(2.85rem,7.2vw,6.25rem)] font-light uppercase tracking-[-0.025em] leading-[0.88] text-[#F5F5F3] md:whitespace-nowrap">
                 [ARTIST]
               </h1>
-              {/* Left flanking small square card */}
+              {/* Left flanking small portrait card */}
               <div className="mt-10 md:mt-20 flex md:justify-end md:pr-6">
                 <button
                   type="button"
-                  onClick={() => setSelectedArtwork(leftThumbWork)}
-                  aria-label={`Inspect ${leftThumbWork.title}`}
-                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  onClick={() => setSelectedArtwork(upcomingWork)}
+                  aria-label={`Inspect ${upcomingWork.title}`}
+                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
                 >
-                  <GalleryImage
-                    src={leftThumbWork.image}
-                    alt={leftThumbWork.imageAlt}
-                    title={leftThumbWork.title}
-                    className="w-full h-full"
-                    imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
+                  <PreviewSlide
+                    work={upcomingWork}
                     sizes="144px"
+                    imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
                   />
                   <span
                     aria-hidden="true"
@@ -109,23 +174,20 @@ export function HomeClient() {
             <div className="md:col-span-4 z-10 flex justify-center">
               <button
                 type="button"
-                onClick={() => setSelectedArtwork(centerHeroWork)}
-                aria-label={`Inspect ${centerHeroWork.title}`}
-                className="group relative w-full max-w-[380px] aspect-[3/4] border border-[#2A2A28] bg-[#181816] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                onClick={() => setSelectedArtwork(featuredWork)}
+                aria-label={`Inspect ${featuredWork.title}`}
+                className="group relative w-full max-w-[380px] aspect-[3/4] border border-[#2A2A28] bg-[#181816] overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
               >
-                <GalleryImage
-                  src={centerHeroWork.image}
-                  alt={centerHeroWork.imageAlt}
-                  title={centerHeroWork.title}
+                <PreviewSlide
+                  work={featuredWork}
                   priority
-                  className="w-full h-full"
-                  imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                   sizes="(max-width: 768px) 100vw, 380px"
+                  imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                 />
               </button>
             </div>
 
-            {/* Top-right statement + 2 small square cards */}
+            {/* Top-right statement + 2 small portrait cards */}
             <div className="md:col-span-4 z-20 flex flex-col justify-between space-y-10 md:self-start md:pt-2">
               <p className="text-[10px] sm:text-[11px] leading-[1.65] tracking-[0.06em] uppercase text-[#D4D4D0] max-w-xs">
                 {ARTIST_PROFILE.disciplineLine}. {ARTIST_PROFILE.heroTitle}
@@ -134,17 +196,14 @@ export function HomeClient() {
               <div className="flex items-center gap-4 pt-2 md:pt-6">
                 <button
                   type="button"
-                  onClick={() => setSelectedArtwork(rightThumbOne)}
-                  aria-label={`Inspect ${rightThumbOne.title}`}
-                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  onClick={() => setSelectedArtwork(previousWork)}
+                  aria-label={`Inspect ${previousWork.title}`}
+                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
                 >
-                  <GalleryImage
-                    src={rightThumbOne.image}
-                    alt={rightThumbOne.imageAlt}
-                    title={rightThumbOne.title}
-                    className="w-full h-full"
-                    imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
+                  <PreviewSlide
+                    work={previousWork}
                     sizes="144px"
+                    imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
                   />
                   <span
                     aria-hidden="true"
@@ -156,17 +215,14 @@ export function HomeClient() {
 
                 <button
                   type="button"
-                  onClick={() => setSelectedArtwork(rightThumbTwo)}
-                  aria-label={`Inspect ${rightThumbTwo.title}`}
-                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  onClick={() => setSelectedArtwork(earlierWork)}
+                  aria-label={`Inspect ${earlierWork.title}`}
+                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
                 >
-                  <GalleryImage
-                    src={rightThumbTwo.image}
-                    alt={rightThumbTwo.imageAlt}
-                    title={rightThumbTwo.title}
-                    className="w-full h-full"
-                    imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
+                  <PreviewSlide
+                    work={earlierWork}
                     sizes="144px"
+                    imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
                   />
                   <span
                     aria-hidden="true"
