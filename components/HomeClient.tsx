@@ -12,7 +12,7 @@ import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
 const SHOWCASE_WORKS = ARTWORKS.slice(0, 4);
-const SHOWCASE_ROTATION_MS = 5000;
+const SHOWCASE_ROTATION_MS = 10000;
 
 interface PreviewSlideProps {
   work: Artwork;
@@ -31,7 +31,7 @@ function PreviewSlide({ work, sizes, priority = false, imgClassName }: PreviewSl
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
         transition={{
-          duration: 1.1,
+          duration: 2.2,
           ease: [0.22, 1, 0.36, 1],
         }}
       >
