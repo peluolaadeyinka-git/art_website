@@ -12,6 +12,17 @@ import { ArtworkModal } from '@/components/ArtworkModal';
 const SHOWCASE_WORKS = ARTWORKS.slice(0, 4);
 const SHOWCASE_ROTATION_MS = 10000;
 
+const RIBBON_LINKS = [
+  { label: 'SHOP', href: '/shop' },
+  { label: 'WORKS', href: '/works' },
+  { label: 'EXHIBITIONS', href: '/exhibitions' },
+  { label: 'COMMISSIONS', href: '/commissions' },
+  { label: 'JOURNAL', href: '/journal' },
+  { label: 'AWARDS', href: '/awards' },
+];
+
+const RIBBON_LOOPS = 4;
+
 interface PreviewSlideProps {
   work: Artwork;
   sizes: string;
@@ -439,35 +450,24 @@ export function HomeClient() {
         className="border-t border-b border-[#222220] py-6 overflow-hidden select-none"
       >
         <div className="animate-marquee">
-          {[0, 1].map((loopIdx) => (
+          {Array.from({ length: RIBBON_LOOPS }, (_, loopIdx) => (
             <div
               key={loopIdx}
+              aria-hidden={loopIdx > 0}
               className="flex items-center gap-8 pr-8 text-3xl sm:text-5xl lg:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3] whitespace-nowrap"
             >
-              <Link href="/shop" className="hover:text-[#9A9A95] transition-colors">
-                SHOP
-              </Link>
-              <span className="text-[#4A4A46]">/</span>
-              <Link href="/works" className="hover:text-[#9A9A95] transition-colors">
-                WORKS
-              </Link>
-              <span className="text-[#4A4A46]">/</span>
-              <Link href="/exhibitions" className="hover:text-[#9A9A95] transition-colors">
-                EXHIBITIONS
-              </Link>
-              <span className="text-[#4A4A46]">/</span>
-              <Link href="/commissions" className="hover:text-[#9A9A95] transition-colors">
-                COMMISSIONS
-              </Link>
-              <span className="text-[#4A4A46]">/</span>
-              <Link href="/journal" className="hover:text-[#9A9A95] transition-colors">
-                JOURNAL
-              </Link>
-              <span className="text-[#4A4A46]">/</span>
-              <Link href="/awards" className="hover:text-[#9A9A95] transition-colors">
-                AWARDS
-              </Link>
-              <span className="text-[#4A4A46]">/</span>
+              {RIBBON_LINKS.map((item) => (
+                <React.Fragment key={item.href}>
+                  <Link
+                    href={item.href}
+                    tabIndex={loopIdx > 0 ? -1 : undefined}
+                    className="hover:text-[#9A9A95] transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                  <span className="text-[#4A4A46]">/</span>
+                </React.Fragment>
+              ))}
             </div>
           ))}
         </div>
