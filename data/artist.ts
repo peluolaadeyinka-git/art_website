@@ -48,7 +48,7 @@ export interface ArtistProfile {
 export const ARTIST_PROFILE: ArtistProfile = {
   artistName: 'Peluola Akinkunmi Paul',
   studioWordmark: 'Kpeluola Art',
-  heroBrand: 'Akinkumi',
+  heroBrand: 'Akinkunmi',
   heroName: 'Peluola',
   disciplineLine: 'Visual Artist · Painter · Sculptor',
   location: 'Ibadan, Oyo State, Nigeria',
