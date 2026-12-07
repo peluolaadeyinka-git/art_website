@@ -423,11 +423,11 @@ export function HomeClient() {
         <div className="pt-10 flex justify-center">
           <Link
             href="/works"
-            className="inline-flex items-center gap-2.5 text-[10px] tracking-[0.18em] uppercase text-[#F5F5F3] hover:text-white transition-colors group"
+            className="inline-flex items-center gap-4 text-3xl sm:text-4xl font-light uppercase tracking-wide text-[#F5F5F3] hover:text-white transition-colors group"
           >
             <span>Discover All Works</span>
-            <span className="w-5 h-5 border border-[#4A4A46] inline-flex items-center justify-center group-hover:border-white transition-colors">
-              <Plus className="w-3 h-3" strokeWidth={1.5} />
+            <span className="w-9 h-9 sm:w-10 sm:h-10 border border-[#4A4A46] inline-flex items-center justify-center group-hover:border-white transition-colors">
+              <Plus className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={1.5} />
             </span>
           </Link>
         </div>
