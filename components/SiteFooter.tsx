@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ARTIST_PROFILE } from '@/data/artist';
 
@@ -14,16 +15,31 @@ export function SiteFooter() {
               <p className="text-[#6E6E6A] pt-1">{ARTIST_PROFILE.disciplineLine}</p>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-5">
               <Link
                 href="/"
-                className="block text-3xl sm:text-4xl lg:text-5xl font-light uppercase tracking-tight text-[#F5F5F3] leading-[1.02]"
+                aria-label={`${ARTIST_PROFILE.studioWordmark} — Home`}
+                className="inline-block focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
               >
-                {ARTIST_PROFILE.studioWordmark}
+                <Image
+                  src="/images/kpeluola-mark.png"
+                  alt={`${ARTIST_PROFILE.studioWordmark} mark`}
+                  width={72}
+                  height={72}
+                  className="h-16 w-16 sm:h-[72px] sm:w-[72px] object-contain"
+                />
               </Link>
-              <p className="text-3xl sm:text-4xl lg:text-5xl font-light uppercase tracking-tight text-[#F5F5F3] leading-[1.02] tabular-nums">
-                © {new Date().getFullYear()}
-              </p>
+              <div className="space-y-1">
+                <Link
+                  href="/"
+                  className="block text-3xl sm:text-4xl lg:text-5xl font-light uppercase tracking-tight text-[#F5F5F3] leading-[1.02]"
+                >
+                  {ARTIST_PROFILE.studioWordmark}
+                </Link>
+                <p className="text-3xl sm:text-4xl lg:text-5xl font-light uppercase tracking-tight text-[#F5F5F3] leading-[1.02] tabular-nums">
+                  © {new Date().getFullYear()}
+                </p>
+              </div>
             </div>
           </div>
 

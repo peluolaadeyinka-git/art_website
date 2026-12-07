@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, ShoppingBag } from 'lucide-react';
@@ -42,9 +43,18 @@ export function SiteHeader() {
           {/* Zone 1: Single-line Wordmark */}
           <Link
             href="/"
-            className="text-[11px] font-normal uppercase tracking-[0.18em] text-[#F5F5F3] whitespace-nowrap shrink-0 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+            aria-label={`${ARTIST_PROFILE.studioWordmark} — Home`}
+            className="flex items-center gap-2.5 text-[11px] font-normal uppercase tracking-[0.18em] text-[#F5F5F3] whitespace-nowrap shrink-0 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
           >
-            {ARTIST_PROFILE.studioWordmark}
+            <Image
+              src="/images/kpeluola-mark.png"
+              alt={`${ARTIST_PROFILE.studioWordmark} mark`}
+              width={30}
+              height={30}
+              priority
+              className="h-[30px] w-[30px] object-contain"
+            />
+            <span>{ARTIST_PROFILE.studioWordmark}</span>
           </Link>
 
           {/* Zone 2: 5 concise single-line text links */}
@@ -107,9 +117,18 @@ export function SiteHeader() {
           aria-label="Mobile Navigation"
         >
           <div className="h-14 px-6 flex items-center justify-between border-b border-[#262624]">
-            <span className="text-[11px] uppercase tracking-[0.18em] text-[#F5F5F3]">
-              {ARTIST_PROFILE.studioWordmark}
-            </span>
+            <Link href="/" aria-label={`${ARTIST_PROFILE.studioWordmark} — Home`} className="flex items-center gap-2.5">
+              <Image
+                src="/images/kpeluola-mark.png"
+                alt={`${ARTIST_PROFILE.studioWordmark} mark`}
+                width={28}
+                height={28}
+                className="h-7 w-7 object-contain"
+              />
+              <span className="text-[11px] uppercase tracking-[0.18em] text-[#F5F5F3]">
+                {ARTIST_PROFILE.studioWordmark}
+              </span>
+            </Link>
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
