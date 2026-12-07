@@ -47,7 +47,7 @@ export function SiteHeader() {
             className="flex items-center gap-2.5 text-[11px] font-normal uppercase tracking-[0.18em] text-[#F5F5F3] whitespace-nowrap shrink-0 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
           >
             <Image
-              src="/images/kpeluola-mark.png"
+              src="/images/kpeluola-badge.png"
               alt={`${ARTIST_PROFILE.studioWordmark} mark`}
               width={30}
               height={30}
@@ -119,7 +119,7 @@ export function SiteHeader() {
           <div className="h-14 px-6 flex items-center justify-between border-b border-[#262624]">
             <Link href="/" aria-label={`${ARTIST_PROFILE.studioWordmark} — Home`} className="flex items-center gap-2.5">
               <Image
-                src="/images/kpeluola-mark.png"
+                src="/images/kpeluola-badge.png"
                 alt={`${ARTIST_PROFILE.studioWordmark} mark`}
                 width={28}
                 height={28}

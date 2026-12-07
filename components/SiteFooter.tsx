@@ -22,7 +22,7 @@ export function SiteFooter() {
                 className="inline-block focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
               >
                 <Image
-                  src="/images/kpeluola-mark.png"
+                  src="/images/kpeluola-badge.png"
                   alt={`${ARTIST_PROFILE.studioWordmark} mark`}
                   width={72}
                   height={72}
