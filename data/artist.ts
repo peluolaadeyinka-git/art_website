@@ -119,9 +119,9 @@ export const ARTIST_PROFILE: ArtistProfile = {
   socialLinks: [
     {
       platform: 'Instagram',
-      handle: '',
-      url: null,
-      isConfigured: false,
+      handle: '@kpeluola_art',
+      url: 'https://www.instagram.com/kpeluola_art',
+      isConfigured: true,
     },
     {
       platform: 'Facebook',

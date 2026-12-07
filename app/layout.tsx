@@ -53,12 +53,17 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const socialUrls = ARTIST_PROFILE.socialLinks
+    .map((social) => social.url)
+    .filter((url): url is string => Boolean(url));
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: ARTIST_PROFILE.studioWordmark,
     url: appUrl,
     description: ARTIST_PROFILE.disciplineLine,
+    sameAs: socialUrls,
   };
 
   return (

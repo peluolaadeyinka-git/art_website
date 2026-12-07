@@ -124,7 +124,7 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
               Social Channels
             </h2>
             <p className="text-xs text-[#8E8E8A] leading-relaxed">
-              Official social channels will be listed here once confirmed.
+              Studio social channels are listed below.
             </p>
             <ul className="divide-y divide-[#2A2A28] border-t border-b border-[#2A2A28]">
               {ARTIST_PROFILE.socialLinks.map((social) => (
