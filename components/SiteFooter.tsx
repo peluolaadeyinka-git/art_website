@@ -22,11 +22,11 @@ export function SiteFooter() {
                 className="inline-block focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
               >
                 <Image
-                  src="/images/kpeluola-badge.png"
+                  src="/images/kpeluola-roundel.png"
                   alt={`${ARTIST_PROFILE.studioWordmark} mark`}
-                  width={72}
-                  height={72}
-                  className="h-16 w-16 sm:h-[72px] sm:w-[72px] object-contain"
+                  width={88}
+                  height={88}
+                  className="h-20 w-20 sm:h-[88px] sm:w-[88px] object-contain"
                 />
               </Link>
               <div className="space-y-1">
