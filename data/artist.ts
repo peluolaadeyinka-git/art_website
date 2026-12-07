@@ -1,6 +1,6 @@
 export interface SocialLinkConfig {
   platform: 'Instagram' | 'Facebook' | 'Pinterest' | 'TikTok';
-  handlePlaceholder: string;
+  handle: string;
   url: string | null;
   isConfigured: boolean;
 }
@@ -38,116 +38,108 @@ export interface ArtistProfile {
     };
   };
   socialLinks: SocialLinkConfig[];
-  externalIntegrationsNotice: {
-    paymentGateway: string;
-    enquiryDelivery: string;
-  };
 }
 
 /**
- * EDITABLE ARTIST PROFILE & CONTACT CONFIGURATION
- * Replace all placeholder strings below with verified artist details before publishing.
- * No biographical facts, contact details, or social accounts have been invented.
+ * VERIFIED ARTIST PROFILE & CONTACT CONFIGURATION
+ * Details below are limited to the information supplied by the artist.
+ * Add any further verified biographical or contact details as they become available.
  */
 export const ARTIST_PROFILE: ArtistProfile = {
   artistName: 'Peluola Akinkunmi Paul',
   studioWordmark: 'Kpeluola Art',
   heroBrand: 'Akinkumi',
   heroName: 'Peluola',
-  disciplineLine: '[Primary Discipline — e.g. Contemporary Painting & Works on Paper]',
-  location: '[Studio City, Country — Editable]',
-  heroTitle: 'Works shaped by mineral pigment, raw linen, and patient observation.',
+  disciplineLine: 'Visual Artist · Painter · Sculptor',
+  location: 'Ibadan, Oyo State, Nigeria',
+  heroTitle:
+    'An established Nigerian visual artist exploring painting, sculpture and graphic arts since 1987.',
   heroSubtitle:
-    'Demonstration studio presentation. Replace this introductory line with Peluola Akinkunmi Paul’s own artistic voice, medium focus, and current studio direction in data/artist.ts.',
+    'An established Nigerian visual artist whose practice spans painting, sculpture and the exploration of African and universal concepts. Working across diverse mediums and techniques, his artistic journey reflects a sustained commitment to visual expression since 1987.',
   statementPullQuote:
-    '[Artist Statement Quote Placeholder — Insert a 1–2 sentence reflection on your materials, process, and visual inquiry.]',
+    'A multidisciplinary practice spanning painting, sculpture and graphic arts, rooted in Ibadan and shaped by nearly four decades of studio work.',
   biographyParagraphs: [
-    '[Biography Paragraph 1 — Placeholder] Introduce Peluola Akinkunmi Paul’s background, formative visual influences, and the geographic or cultural context that anchors the studio practice.',
-    '[Biography Paragraph 2 — Placeholder] Detail formal training, apprenticeships, residencies, or self-directed studio research, along with the core mediums—such as oil, earth pigments, printmaking, or works on paper—explored over recent years.',
-    '[Biography Paragraph 3 — Placeholder] Summarize notable collections, institutional recognition, and what drives the artist’s current body of work.',
+    'Peluola Akinkunmi Paul is a Nigerian visual artist based in Ibadan, Oyo State. Working under the artistic signature Kpeluola and the practice name Kepeluola Arts, his artistic journey dates back to 1987 and represents nearly four decades of sustained work across painting, sculpture and graphic arts.',
+    'He studied Fine Art at The Polytechnic, Ibadan, earning an Ordinary National Diploma in Fine Art between 1989 and 1991. His painting practice incorporates impasto and expressive brushwork, with approaches rooted in Impressionism and philosophical painting, working in oil, acrylic, watercolour and tempera. His sculptural practice encompasses modelling and casting, with experience in terracotta, glass fibre and stone carving.',
+    'His subject matter draws on African and universal concepts. A member of the Society of Nigerian Artists (SNA), his work was selected for representation by the United Nations of Youth African Art and featured in Visiting Art magazine, Issue 36, Spring 1998, page 100. His exhibition history includes documented solo and group exhibitions in Nigeria and Ghana between 1987 and 2004, and he has trained several apprentices who have gone on to become practising artists.',
   ],
   creativeJourneyMilestones: [
     {
-      period: '[Period / Year Range]',
-      title: '[Formative Practice & Early Studies]',
+      period: '1987',
+      title: 'Practice Begins',
       description:
-        'Editable milestone placeholder. Describe early studio foundations, academic training, or initial exhibitions.',
+        'Peluola Akinkunmi Paul begins his artistic practice, laying the foundation for a multidisciplinary career across painting, sculpture and graphic arts.',
     },
     {
-      period: '[Period / Year Range]',
-      title: '[Material Exploration & Studio Transition]',
+      period: '1989–1991',
+      title: 'Formal Training',
       description:
-        'Editable milestone placeholder. Note pivotal shifts in pigment, scale, or medium that defined the artist’s voice.',
+        'Ordinary National Diploma in Fine Art, The Polytechnic, Ibadan.',
     },
     {
-      period: '[Current Period]',
-      title: '[Present Studio Focus]',
+      period: '1987–2004',
+      title: 'Exhibitions & Recognition',
       description:
-        'Editable milestone placeholder. Outline current ongoing series, upcoming exhibitions, and active studio commissions.',
+        'Documented solo and group exhibitions in Nigeria and Ghana, membership of the Society of Nigerian Artists, and selected representation by the United Nations of Youth African Art.',
     },
   ],
   practiceNotes: [
     {
-      label: 'Primary Supports',
-      detail: '[Placeholder — e.g. Raw Belgian linen, handmade cotton rag paper, prepared wood panels]',
+      label: 'Painting Media',
+      detail: 'Oil, acrylic, watercolour and tempera',
     },
     {
-      label: 'Materials & Pigments',
-      detail: '[Placeholder — e.g. Hand-mulled mineral pigments, cold-pressed linseed oil, sumi ink, charcoal]',
+      label: 'Painting Approach',
+      detail:
+        'Impasto and expressive brushwork; Impressionist and philosophical approaches',
+    },
+    {
+      label: 'Sculpture',
+      detail:
+        'Modelling and casting in terracotta, glass fibre and stone carving',
     },
     {
       label: 'Studio Location',
-      detail: '[City, Country — Update in data/artist.ts]',
-    },
-    {
-      label: 'Viewing Appointments',
-      detail: '[By studio appointment — specify days or remote viewing availability]',
+      detail: 'Ibadan, Oyo State, Nigeria',
     },
   ],
   contact: {
-    email: '[studio@artist-placeholder.com]',
-    phone: '[Optional Studio Telephone — Add only if supplied]',
-    studioAddress: '[Studio Location Placeholder — Street or District, City, Country]',
-    visitingHoursNote:
-      'Studio visits are arranged by private appointment. Contact details above are editable placeholders.',
+    email: '',
+    phone: null,
+    studioAddress: 'Ibadan, Oyo State, Nigeria',
+    visitingHoursNote: 'Studio visits are by appointment.',
     representation: {
       hasRepresentation: false,
-      galleryName: '[Gallery Name Placeholder — Add if represented]',
-      galleryLocation: '[Gallery City / Country]',
+      galleryName: 'Independent Studio Practice',
+      galleryLocation: 'Ibadan, Oyo State, Nigeria',
       galleryNote:
-        'If represented by a commercial gallery or art advisor, add gallery contact details and representation territory here.',
+        'No gallery representation is currently listed. Exhibition, press and representation enquiries are welcome through the studio.',
     },
   },
   socialLinks: [
     {
       platform: 'Instagram',
-      handlePlaceholder: '[Add Instagram handle when supplied]',
+      handle: '',
       url: null,
       isConfigured: false,
     },
     {
       platform: 'Facebook',
-      handlePlaceholder: '[Add Facebook page URL when supplied]',
+      handle: '',
       url: null,
       isConfigured: false,
     },
     {
       platform: 'Pinterest',
-      handlePlaceholder: '[Add Pinterest profile URL when supplied]',
+      handle: '',
       url: null,
       isConfigured: false,
     },
     {
       platform: 'TikTok',
-      handlePlaceholder: '[Add TikTok handle when supplied]',
+      handle: '',
       url: null,
       isConfigured: false,
     },
   ],
-  externalIntegrationsNotice: {
-    paymentGateway:
-      'Live card payment processing is not connected. Shopping bag reservations generate an editable acquisition request preview until Stripe or another payment provider is configured.',
-    enquiryDelivery:
-      'Contact and commission forms validate and record submissions locally in-browser as a preview. Connect an email provider (e.g. Resend, Formspree, or SMTP API route) before live deployment.',
-  },
 };

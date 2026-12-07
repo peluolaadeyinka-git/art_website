@@ -47,7 +47,7 @@ export function JournalClient({ initialSlug }: { initialSlug?: string }) {
             Journal &amp; Updates
           </h1>
           <p className="text-xs uppercase tracking-[0.06em] text-[#B8B8B3] max-w-xl leading-relaxed">
-            Exhibition announcements, interviews, media appearances, and notes from the studio. Edit dispatches in data/journal.ts.
+            Exhibition announcements, interviews, media appearances, and notes from the studio.
           </p>
         </div>
       </div>
@@ -84,7 +84,17 @@ export function JournalClient({ initialSlug }: { initialSlug?: string }) {
 
       {/* Posts List */}
       <div className="space-y-12">
-        {filteredPosts.map((post, index) => {
+        {filteredPosts.length === 0 ? (
+          <div className="border border-[#2A2A28] bg-[#141413] p-10 text-center space-y-3">
+            <p className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
+              No entries in this category at present.
+            </p>
+            <p className="text-sm text-[#8E8E8A]">
+              Studio updates and media features will be published here as they arise.
+            </p>
+          </div>
+        ) : (
+          filteredPosts.map((post, index) => {
           const isLead = index === 0 && category === 'All';
           return (
             <article
@@ -146,7 +156,8 @@ export function JournalClient({ initialSlug }: { initialSlug?: string }) {
               </div>
             </article>
           );
-        })}
+          })
+        )}
       </div>
 
       {/* Article Reader Modal */}

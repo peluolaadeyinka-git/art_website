@@ -6,52 +6,38 @@ export interface AwardEntry {
   organization: string;
   location: string;
   note: string;
-  isDemoContent: boolean;
 }
 
 /**
- * EDITABLE AWARDS, FELLOWSHIPS & RECOGNITION
- * Do not invent honors. Replace each placeholder row with verified recognition.
+ * VERIFIED RECOGNITION & PROFESSIONAL AFFILIATIONS
+ * Only supplied memberships, media features and institutional recognition are listed.
  */
 export const AWARDS: AwardEntry[] = [
   {
-    id: 'award-01',
-    year: '[Year]',
-    category: 'Award',
-    title: '[Prize or Award Name — Editable Placeholder]',
-    organization: '[Granting Art Foundation or Biennale]',
-    location: '[City, Country]',
-    note: 'Placeholder note describing the awarded body of work, jury citation, or shortlist recognition.',
-    isDemoContent: true,
-  },
-  {
-    id: 'award-02',
-    year: '[Year]',
-    category: 'Fellowship',
-    title: '[Fellowship or Studio Grant — Editable Placeholder]',
-    organization: '[Arts Council or Cultural Trust]',
-    location: '[City, Country]',
-    note: 'Placeholder entry for artistic research funding, material stipends, or institutional fellowships.',
-    isDemoContent: true,
-  },
-  {
-    id: 'award-03',
-    year: '[Year]',
-    category: 'Residency',
-    title: '[Artist-in-Residence Appointment — Editable Placeholder]',
-    organization: '[Residency Institution]',
-    location: '[City, Country]',
-    note: 'Placeholder record for funded residencies, printmaking workshops, or museum study fellowships.',
-    isDemoContent: true,
-  },
-  {
-    id: 'award-04',
-    year: '[Year]',
+    id: 'recognition-sna',
+    year: '—',
     category: 'Collection / Recognition',
-    title: '[Public or Institutional Collection Placement — Editable Placeholder]',
-    organization: '[Museum / University / Civic Collection]',
-    location: '[City, Country]',
-    note: 'Placeholder note indicating works held in public archives, corporate collections, or notable monographs.',
-    isDemoContent: true,
+    title: 'Member, Society of Nigerian Artists (SNA)',
+    organization: 'Society of Nigerian Artists',
+    location: 'Nigeria',
+    note: 'Professional membership of the Society of Nigerian Artists (SNA).',
+  },
+  {
+    id: 'recognition-un-youth-african-art',
+    year: '—',
+    category: 'Collection / Recognition',
+    title: 'Selected for Representation — United Nations of Youth African Art',
+    organization: 'United Nations of Youth African Art',
+    location: 'International',
+    note: 'The artist’s work was selected for representation by the United Nations of Youth African Art.',
+  },
+  {
+    id: 'recognition-visiting-art-1998',
+    year: '1998',
+    category: 'Collection / Recognition',
+    title: 'Featured in Visiting Art Magazine, Issue 36',
+    organization: 'Visiting Art',
+    location: 'Issue 36 · Page 100',
+    note: 'Featured in Visiting Art magazine, Issue 36, Spring 1998, page 100.',
   },
 ];

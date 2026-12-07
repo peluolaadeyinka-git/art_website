@@ -2,38 +2,37 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Info } from 'lucide-react';
-import { ARTIST_PROFILE } from '@/data/artist';
+import { CheckCircle2 } from 'lucide-react';
 import { GalleryImage } from '@/components/GalleryImage';
 
 const PROCESS_STEPS = [
   {
     step: '01.',
-    title: 'Dialogue & Spatial Brief',
+    title: 'Dialogue & Brief',
     description:
-      'Share architectural photographs, room lighting notes, preferred dimensions, and works from the archive that resonate with your space.',
+      'Share the intended setting, preferred scale, medium and any reference works that resonate with the project.',
   },
   {
     step: '02.',
-    title: 'Material Proposal & Tonal Studies',
+    title: 'Proposal & Material Direction',
     description:
-      'The studio prepares a tailored proposal outlining support (linen, rag paper, or panel), mineral palette direction, studio timeline, and fee schedule.',
+      'The studio considers the brief and discusses approach, materials and schedule before any work begins.',
   },
   {
     step: '03.',
-    title: 'Studio Execution & Delivery',
+    title: 'Studio Execution',
     description:
-      'Progress photographs are shared at key milestones before final varnishing, optional archival framing, and crated courier dispatch.',
+      'The work is developed in the studio, with progress discussed directly with the client through to completion.',
   },
 ];
 
 export function CommissionsClient() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [medium, setMedium] = useState('Oil & Mineral Pigment on Linen');
+  const [medium, setMedium] = useState('Oil');
   const [dimensions, setDimensions] = useState('');
   const [setting, setSetting] = useState('Private Residence');
-  const [timeline, setTimeline] = useState('Flexible (3–6 months)');
+  const [timeline, setTimeline] = useState('To be discussed');
   const [brief, setBrief] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
@@ -53,14 +52,14 @@ export function CommissionsClient() {
       {/* Header */}
       <div className="border-b border-[#2A2A28] pb-8 space-y-4">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
-          Bespoke &amp; Site-Specific Works
+          Bespoke Art Commissions
         </p>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <h1 className="text-4xl md:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
             Commissions
           </h1>
           <p className="text-xs uppercase tracking-[0.06em] text-[#B8B8B3] max-w-xl leading-relaxed">
-            Request a personalised painting or work on paper tailored in scale and atmosphere for a private collection, architectural interior, or cultural institution.
+            Enquire about a bespoke painting, sculpture or commissioned work developed in dialogue with the studio.
           </p>
         </div>
       </div>
@@ -70,8 +69,8 @@ export function CommissionsClient() {
         <div className="lg:col-span-6 aspect-[16/10] border border-[#2A2A28]">
           <GalleryImage
             src="/images/hero_studio_painting_1796458023993.jpg"
-            alt="Large-scale demonstration canvas in natural studio light"
-            title="Large-Scale Commission Demonstration"
+            alt="Large-scale canvas in natural studio light"
+            title="Large-Scale Commission Study"
             priority
             className="w-full h-full"
             sizes="(max-width: 1024px) 100vw, 50vw"
@@ -79,7 +78,7 @@ export function CommissionsClient() {
         </div>
         <div className="lg:col-span-6 space-y-6">
           <h2 className="text-2xl md:text-3xl font-light uppercase tracking-wide text-[#F5F5F3]">
-            From studio study to architectural placement.
+            A considered process from brief to completion.
           </h2>
           <div className="space-y-5">
             {PROCESS_STEPS.map((item) => (
@@ -106,9 +105,8 @@ export function CommissionsClient() {
             Share approximate dimensions, preferred medium, and installation setting. The studio welcomes inquiries from private collectors, interior architects, and curators.
           </p>
           <div className="border border-[#2A2A28] bg-[#161614] p-5 flex items-start gap-3 text-xs text-[#B8B8B3]">
-            <Info className="w-4 h-4 text-[#F5F5F3] shrink-0 mt-0.5" strokeWidth={1.5} />
             <p className="leading-relaxed">
-              {ARTIST_PROFILE.externalIntegrationsNotice.enquiryDelivery}
+              Share as much detail as you can about the intended work. Automated email delivery is not yet active; submissions are saved in this browser session.
             </p>
           </div>
           <p className="text-xs uppercase tracking-wider text-[#8E8E8A]">
@@ -126,17 +124,17 @@ export function CommissionsClient() {
               <div className="flex items-center gap-2 text-[#F5F5F3]">
                 <CheckCircle2 className="w-5 h-5" strokeWidth={1.5} />
                 <span className="text-[11px] font-medium uppercase tracking-[0.16em]">
-                  Commission Brief Preview Recorded
+                  Commission Enquiry Recorded
                 </span>
               </div>
               <h3 className="text-3xl font-light uppercase tracking-wide text-[#F5F5F3]">
                 Reference {submittedRef}
               </h3>
               <p className="text-sm text-[#B8B8B3] leading-relaxed">
-                Thank you, {name}. Your commission brief ({medium}, {dimensions || 'custom dimensions'}) has been validated locally as a demonstration preview.
+                Thank you, {name}. Your commission enquiry ({medium}, {dimensions || 'dimensions to be discussed'}) has been saved in this browser session.
               </p>
               <p className="text-xs text-[#8E8E8A] leading-relaxed">
-                Note: Live email delivery is not yet connected. Configure an email API route (e.g. Resend or SMTP) before launching to receive enquiries in the artist’s inbox.
+                Automated email delivery is not yet active. Please also use the contact page for direct studio correspondence.
               </p>
               <button
                 type="button"
@@ -199,9 +197,10 @@ export function CommissionsClient() {
                     onChange={(e) => setMedium(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] focus:outline-none focus:border-[#F5F5F3]"
                   >
-                    <option>Oil &amp; Mineral Pigment on Linen</option>
-                    <option>Works on Cotton Rag Paper</option>
-                    <option>Diptych or Multi-Panel Canvas</option>
+                    <option>Oil</option>
+                    <option>Acrylic</option>
+                    <option>Watercolour</option>
+                    <option>Sculpture</option>
                     <option>Open to Studio Recommendation</option>
                   </select>
                 </div>
@@ -247,9 +246,9 @@ export function CommissionsClient() {
                     onChange={(e) => setTimeline(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] focus:outline-none focus:border-[#F5F5F3]"
                   >
-                    <option>Flexible (3–6 months)</option>
-                    <option>Within 2–3 months</option>
-                    <option>Future Architectural Schedule</option>
+                    <option>To be discussed</option>
+                    <option>Specific date in mind</option>
+                    <option>Flexible</option>
                   </select>
                 </div>
               </div>
@@ -264,7 +263,7 @@ export function CommissionsClient() {
                   required
                   value={brief}
                   onChange={(e) => setBrief(e.target.value)}
-                  placeholder="Describe the atmosphere of the space, lighting conditions, or demonstration works that drew your interest..."
+                  placeholder="Describe the atmosphere of the space, preferred scale, or works that drew your interest..."
                   className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
                 />
               </div>
@@ -273,7 +272,7 @@ export function CommissionsClient() {
                 type="submit"
                 className="w-full sm:w-auto min-h-[44px] px-7 py-3 bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-white transition-colors"
               >
-                Preview Commission Submission
+                Send Commission Enquiry
               </button>
             </form>
           )}

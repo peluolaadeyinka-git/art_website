@@ -19,31 +19,31 @@ const appUrl = process.env.APP_URL || 'http://localhost:3000';
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: `${ARTIST_PROFILE.artistName} — Contemporary Art Studio & Gallery`,
-    template: `%s | ${ARTIST_PROFILE.artistName}`,
+    default: `${ARTIST_PROFILE.artistName} — ${ARTIST_PROFILE.studioWordmark}`,
+    template: `%s | ${ARTIST_PROFILE.studioWordmark}`,
   },
   description:
-    'Explore selected artworks, available originals and editions, exhibition archive, recognition, commissions, and studio journal.',
+    'The studio practice of Peluola Akinkunmi Paul — painting, sculpture and graphic arts from Ibadan, Nigeria.',
   openGraph: {
     type: 'website',
-    siteName: `${ARTIST_PROFILE.artistName} Studio`,
-    title: `${ARTIST_PROFILE.artistName} — Contemporary Art Studio & Gallery`,
+    siteName: ARTIST_PROFILE.studioWordmark,
+    title: `${ARTIST_PROFILE.artistName} — ${ARTIST_PROFILE.studioWordmark}`,
     description:
-      'Explore selected artworks, available originals and editions, exhibition archive, recognition, commissions, and studio journal.',
+      'The studio practice of Peluola Akinkunmi Paul — painting, sculpture and graphic arts from Ibadan, Nigeria.',
     images: [
       {
         url: '/images/hero_studio_painting_1796458023993.jpg',
         width: 1200,
         height: 675,
-        alt: 'Demonstration studio painting resting in sunlit atelier',
+        alt: 'Painting resting in a sunlit studio',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${ARTIST_PROFILE.artistName} — Contemporary Art Studio & Gallery`,
+    title: `${ARTIST_PROFILE.artistName} — ${ARTIST_PROFILE.studioWordmark}`,
     description:
-      'Explore selected artworks, available originals and editions, exhibition archive, recognition, commissions, and studio journal.',
+      'The studio practice of Peluola Akinkunmi Paul — painting, sculpture and graphic arts from Ibadan, Nigeria.',
     images: ['/images/hero_studio_painting_1796458023993.jpg'],
   },
 };
@@ -56,7 +56,7 @@ export default function RootLayout({
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: `${ARTIST_PROFILE.artistName} Studio & Gallery`,
+    name: ARTIST_PROFILE.studioWordmark,
     url: appUrl,
     description: ARTIST_PROFILE.disciplineLine,
   };

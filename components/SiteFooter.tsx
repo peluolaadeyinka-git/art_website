@@ -11,7 +11,6 @@ export function SiteFooter() {
           <div className="md:col-span-6 flex flex-col justify-between space-y-12">
             <div className="space-y-1 text-[10px] uppercase tracking-[0.14em] text-[#9A9A95] leading-relaxed">
               <p>{ARTIST_PROFILE.contact.studioAddress}</p>
-              <p>{ARTIST_PROFILE.location}</p>
               <p className="text-[#6E6E6A] pt-1">{ARTIST_PROFILE.disciplineLine}</p>
             </div>
 
@@ -34,7 +33,15 @@ export function SiteFooter() {
               {ARTIST_PROFILE.contact.phone && (
                 <p>T. {ARTIST_PROFILE.contact.phone}</p>
               )}
-              <p className="text-[#F5F5F3] break-all">{ARTIST_PROFILE.contact.email}</p>
+              {ARTIST_PROFILE.contact.email ? (
+                <p className="text-[#F5F5F3] break-all">{ARTIST_PROFILE.contact.email}</p>
+              ) : (
+                <p>
+                  <Link href="/contact" className="text-[#F5F5F3] hover:text-white transition-colors">
+                    Contact the studio
+                  </Link>
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-8">
@@ -128,10 +135,10 @@ export function SiteFooter() {
 
         <div className="mt-14 pt-6 border-t border-[#222220] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[10px] uppercase tracking-[0.12em] text-[#6E6E6A]">
           <p>
-            Editable Demonstration Portfolio · Replace placeholders in data/*.ts
+            © {new Date().getFullYear()} Kpeluola Art. All rights reserved.
           </p>
           <p>
-            All sample works, biographies, and prices are placeholders
+            Peluola Akinkunmi Paul · Ibadan, Nigeria
           </p>
         </div>
       </div>

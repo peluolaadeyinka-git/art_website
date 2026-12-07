@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Link from 'next/link';
 import { EXHIBITIONS, ExhibitionStatus } from '@/data/exhibitions';
-import { GalleryImage } from '@/components/GalleryImage';
 
 type FilterStatus = 'All' | ExhibitionStatus;
 
@@ -15,63 +13,22 @@ export function ExhibitionsClient() {
     return EXHIBITIONS.filter((item) => item.status === statusFilter);
   }, [statusFilter]);
 
-  const leadUpcoming = EXHIBITIONS.find((e) => e.status === 'Upcoming');
-
   return (
     <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-14 md:py-20 space-y-16">
       {/* Header */}
       <div className="border-b border-[#2A2A28] pb-8 space-y-4">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
-          Exhibition Record · Editable Placeholders
+          Exhibition History
         </p>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <h1 className="text-4xl md:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
             Exhibitions
           </h1>
           <p className="text-xs uppercase tracking-[0.06em] text-[#B8B8B3] max-w-xl leading-relaxed">
-            Upcoming, current, and archival solo and group exhibitions. Update entries with verified gallery dates and venues in data/exhibitions.ts.
+            Documented solo and group exhibitions in Nigeria and Ghana, 1987–2004.
           </p>
         </div>
       </div>
-
-      {/* Featured Upcoming Exhibition Spread */}
-      {leadUpcoming && (
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center bg-[#141413] border border-[#2A2A28] p-6 md:p-10">
-          <div className="lg:col-span-6 aspect-[16/10] border border-[#2A2A28]">
-            <GalleryImage
-              src={leadUpcoming.image || '/images/exhibition_gallery_view_1796458025202.jpg'}
-              alt={leadUpcoming.imageAlt || leadUpcoming.title}
-              title={leadUpcoming.title}
-              priority
-              className="w-full h-full"
-              sizes="(max-width: 1024px) 100vw, 50vw"
-            />
-          </div>
-          <div className="lg:col-span-6 space-y-4">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
-              Featured {leadUpcoming.status} · {leadUpcoming.format}
-            </p>
-            <h2 className="text-2xl md:text-3xl font-light uppercase tracking-wide text-[#F5F5F3] leading-snug">
-              {leadUpcoming.title}
-            </h2>
-            <p className="text-xs uppercase tracking-[0.1em] text-[#D4D4D0]">
-              {leadUpcoming.venue} · {leadUpcoming.location}
-            </p>
-            <p className="text-xs text-[#8E8E8A] tabular-nums">{leadUpcoming.dates}</p>
-            <p className="text-sm text-[#B8B8B3] leading-relaxed">
-              {leadUpcoming.curatorNote}
-            </p>
-            <div className="pt-2">
-              <Link
-                href={`/contact?subject=${encodeURIComponent(`Exhibition Preview Request: ${leadUpcoming.title}`)}`}
-                className="inline-flex items-center px-5 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium bg-[#F5F5F3] text-[#0F0F0E] hover:bg-white transition-colors"
-              >
-                Request Preview Catalogue
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Filter Tabs & Chronological List */}
       <section className="space-y-8">
@@ -81,7 +38,7 @@ export function ExhibitionsClient() {
             aria-label="Filter exhibitions by status"
             className="inline-flex items-center gap-1 p-1 bg-[#181816] border border-[#2A2A28]"
           >
-            {(['All', 'Upcoming', 'Current', 'Past'] as FilterStatus[]).map((tab) => {
+            {(['All', 'Past'] as FilterStatus[]).map((tab) => {
               const active = statusFilter === tab;
               return (
                 <button
@@ -107,10 +64,10 @@ export function ExhibitionsClient() {
         {filtered.length === 0 ? (
           <div className="border border-[#2A2A28] bg-[#141413] p-10 text-center space-y-3">
             <p className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
-              No {statusFilter.toLowerCase()} exhibitions listed at this time.
+              No exhibition records are listed here at this time.
             </p>
             <p className="text-sm text-[#8E8E8A]">
-              Add current or upcoming shows in data/exhibitions.ts.
+              Please check back for further exhibition history and announcements.
             </p>
           </div>
         ) : (

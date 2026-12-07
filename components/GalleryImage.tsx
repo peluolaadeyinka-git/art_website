@@ -40,7 +40,7 @@ export function GalleryImage({
       >
         <ImageOff className="w-6 h-6 mb-2 opacity-60 text-[#F5F5F3]" strokeWidth={1.5} />
         <p className="text-sm uppercase tracking-wider text-[#F5F5F3] leading-snug">
-          {title || 'Demonstration Work'}
+          {title || 'Artwork'}
         </p>
         <p className="text-[11px] mt-1 text-[#7A7A76]">Image preview unavailable</p>
       </div>

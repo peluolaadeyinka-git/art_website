@@ -16,7 +16,7 @@ export default function AboutPage() {
       {/* Header */}
       <div className="border-b border-[#2A2A28] pb-8 space-y-4">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
-          Biography &amp; Studio Practice · Editable Placeholder
+          Biography &amp; Studio Practice
         </p>
         <h1 className="text-4xl md:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
           About {ARTIST_PROFILE.artistName}
@@ -32,7 +32,7 @@ export default function AboutPage() {
           <div className="aspect-[4/3] border border-[#2A2A28]">
             <GalleryImage
               src="/images/studio_artist_process_1796458023901.jpg"
-              alt="Demonstration studio worktable with raw pigment jars, brushes, and open sketchbook"
+              alt="Studio worktable with pigment jars, brushes, and open sketchbook"
               title="Studio Workbench"
               priority
               className="w-full h-full"
@@ -40,7 +40,7 @@ export default function AboutPage() {
             />
           </div>
           <p className="text-[11px] uppercase tracking-wider text-[#7A7A76] -mt-5">
-            Fig. 01 — Demonstration studio table &amp; material archive. Replace with artist portrait or studio documentation.
+            Fig. 01 — Studio materials and workbench.
           </p>
 
           <blockquote className="py-6 border-t border-b border-[#2A2A28] text-2xl font-light uppercase tracking-wide text-[#F5F5F3] leading-snug">
@@ -82,7 +82,7 @@ export default function AboutPage() {
               Exhibitions &amp; Commissions
             </h2>
             <p className="text-sm text-[#9A9A95] leading-relaxed">
-              View the artist’s upcoming exhibition schedule, browse past curatorial history, or submit a commission enquiry.
+              View the artist’s documented exhibition history or submit a commission enquiry.
             </p>
             <div className="flex flex-col gap-3 pt-2">
               <Link
@@ -108,7 +108,7 @@ export default function AboutPage() {
       <section className="border-t border-[#2A2A28] pt-16 space-y-10">
         <div className="space-y-2">
           <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
-            Creative Journey · Editable Timeline
+            Creative Journey
           </p>
           <h2 className="text-3xl font-light uppercase tracking-wide text-[#F5F5F3]">
             Studio Milestones
@@ -140,10 +140,10 @@ export default function AboutPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2">
             <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
-              Honors &amp; Institutional Placement
+              Recognition &amp; Affiliations
             </p>
             <h2 className="text-3xl font-light uppercase tracking-wide text-[#F5F5F3]">
-              Awards &amp; Recognition
+              Recognition
             </h2>
           </div>
           <Link
@@ -161,7 +161,8 @@ export default function AboutPage() {
               className="py-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline"
             >
               <span className="md:col-span-2 text-[11px] uppercase tracking-wider text-[#8E8E8A] tabular-nums">
-                {award.year} · {award.category}
+                {award.year !== '—' ? `${award.year} · ` : ''}
+                {award.category}
               </span>
               <span className="md:col-span-5 text-lg font-light uppercase tracking-wide text-[#F5F5F3]">
                 {award.title}

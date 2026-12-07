@@ -4,7 +4,7 @@ import { ARTIST_PROFILE } from '@/data/artist';
 
 export const metadata: Metadata = {
   title: 'Exhibitions',
-  description: `Upcoming, current, and archival solo and group exhibitions by ${ARTIST_PROFILE.artistName}.`,
+  description: `Documented solo and group exhibitions by ${ARTIST_PROFILE.artistName} in Nigeria and Ghana, 1987–2004.`,
 };
 
 export default function ExhibitionsPage() {

@@ -95,7 +95,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const closeCart = useCallback(() => setIsOpen(false), []);
 
   const addItem = useCallback((artwork: Artwork) => {
-    if (!artwork.forSale || artwork.demoPriceUsd === null) return;
+    if (!artwork.forSale || artwork.priceUsd === null) return;
     let current: CartItem[] = [];
     try {
       const parsed = JSON.parse(getBagSnapshot());
@@ -160,7 +160,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const totalCount = items.reduce((acc, item) => acc + item.quantity, 0);
   const subtotalUsd = items.reduce(
-    (acc, item) => acc + (item.artwork.demoPriceUsd ?? 0) * item.quantity,
+    (acc, item) => acc + (item.artwork.priceUsd ?? 0) * item.quantity,
     0
   );
 

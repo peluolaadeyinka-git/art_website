@@ -6,8 +6,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Plus, Check } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
 import { ARTWORKS, Artwork } from '@/data/artworks';
-import { EXHIBITIONS } from '@/data/exhibitions';
-import { JOURNAL_POSTS } from '@/data/journal';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
@@ -80,43 +78,30 @@ export function HomeClient() {
     return () => window.clearInterval(id);
   }, [isHeroPaused, selectedArtwork]);
 
-  const upcomingExh = EXHIBITIONS.find((e) => e.status === 'Upcoming') ?? EXHIBITIONS[0];
-  const latestPost = JOURNAL_POSTS[0];
-
   const directoryRows = [
     {
       id: 'row-shop',
       title: 'Available Originals & Editions',
-      meta: 'DEMO CATALOG · COLLECTOR BAG ACTIVE',
+      meta: 'ORIGINALS · EDITIONS',
       tag: 'SHOP / ACQUISITIONS',
       summary:
-        'EXPLORE AVAILABLE PAINTINGS, WORKS ON PAPER, AND SIGNED LIMITED EDITIONS WITH EDITABLE PRICING.',
+        'Discover a curated selection of original artworks and editions available for acquisition. Explore available paintings, sculptures and selected works, and find a piece to make part of your collection.',
       href: '/shop',
-      cta: 'ENTER SHOP',
-      image: '/images/artwork_oil_horizon_1796458024395.jpg',
-      imageAlt: 'Demonstration oil painting on raw linen available in the studio shop',
+      cta: 'EXPLORE AVAILABLE WORKS',
+      image: '/images/20211102_145745.jpg',
+      imageAlt: 'Work by Peluola Akinkunmi Paul',
     },
     {
       id: 'row-exhibitions',
-      title: upcomingExh.title,
-      meta: `${upcomingExh.dates} · ${upcomingExh.status.toUpperCase()}`,
-      tag: `${upcomingExh.format.toUpperCase()} · ${upcomingExh.location.toUpperCase()}`,
-      summary: `${upcomingExh.venue} — ${upcomingExh.curatorNote}`,
+      title: 'Exhibitions & Events',
+      meta: 'NIGERIA & GHANA · 1987–2004',
+      tag: 'EXHIBITION HISTORY',
+      summary:
+        'Explore selected exhibitions and artistic presentations documenting Peluola Akinkunmi Paul’s exhibition history and participation in the visual arts.',
       href: '/exhibitions',
-      cta: 'VIEW EXHIBITIONS & AWARDS',
+      cta: 'EXPLORE EXHIBITIONS',
       image: '/images/exhibition_gallery_view_1796458025202.jpg',
-      imageAlt: 'Demonstration gallery exhibition space',
-    },
-    {
-      id: 'row-journal',
-      title: latestPost.title,
-      meta: `${latestPost.publicationDate} · ${latestPost.category.toUpperCase()}`,
-      tag: 'JOURNAL / COMMISSIONS',
-      summary: `${latestPost.excerpt} BESPOKE COMMISSION BRIEFS ALSO OPEN.`,
-      href: '/journal',
-      cta: 'READ JOURNAL & COMMISSIONS',
-      image: '/images/studio_artist_process_1796458023901.jpg',
-      imageAlt: 'Demonstration artist workbench with pigments and sketchbook',
+      imageAlt: 'Gallery exhibition view',
     },
   ];
 
@@ -187,7 +172,9 @@ export function HomeClient() {
             {/* Top-right statement + 2 small portrait cards */}
             <div className="md:col-span-4 z-20 flex flex-col justify-between space-y-10 md:self-start md:pt-2">
               <p className="text-[10px] sm:text-[11px] leading-[1.65] tracking-[0.06em] uppercase text-[#D4D4D0] max-w-xs">
-                {ARTIST_PROFILE.disciplineLine}. {ARTIST_PROFILE.heroTitle}
+                {ARTIST_PROFILE.studioWordmark.toUpperCase()} —{' '}
+                {ARTIST_PROFILE.artistName}. {ARTIST_PROFILE.disciplineLine}.{' '}
+                {ARTIST_PROFILE.heroSubtitle}
               </p>
 
               <div className="flex items-center gap-4 pt-2 md:pt-6">
@@ -244,13 +231,17 @@ export function HomeClient() {
       {/* SECTION 2: Staggered Two-Tone Typographic Statement */}
       <section className="max-w-[1400px] mx-auto px-6 md:px-10 py-14 md:py-24">
         <div className="space-y-1.5 text-2xl sm:text-4xl lg:text-[2.75rem] font-light uppercase leading-[1.15] tracking-[-0.015em]">
-          <p className="text-[#F5F5F3]">{ARTIST_PROFILE.studioWordmark} STUDIO</p>
-          <p className="text-[#686865] pl-[5%] sm:pl-[6%]">IS PLEASED TO PRESENT</p>
-          <p className="text-[#F5F5F3] pl-[12%] sm:pl-[16%]">AN ONGOING BODY OF WORK</p>
-          <p className="text-[#686865] pl-[22%] sm:pl-[30%]">EXPLORING PIGMENT, TEXTURE</p>
-          <p className="text-[#F5F5F3] pl-[8%] sm:pl-[12%]">EXHIBITIONS, EDITIONS AND</p>
-          <p className="text-[#686865] pl-[28%] sm:pl-[42%]">BESPOKE COMMISSIONS</p>
+          <p className="text-[#F5F5F3]">AN EVOLVING ARTISTIC PRACTICE</p>
+          <p className="text-[#686865] pl-[5%] sm:pl-[6%]">THROUGH PAINTING AND SCULPTURE</p>
+          <p className="text-[#F5F5F3] pl-[12%] sm:pl-[16%]">PELUOLA AKINKUNMI PAUL</p>
+          <p className="text-[#686865] pl-[22%] sm:pl-[30%]">EXPLORES FORM, MATERIAL AND COLOUR</p>
+          <p className="text-[#F5F5F3] pl-[8%] sm:pl-[12%]">ACROSS AFRICAN AND</p>
+          <p className="text-[#686865] pl-[28%] sm:pl-[42%]">UNIVERSAL CONCEPTS</p>
         </div>
+        <p className="mt-10 max-w-2xl text-[10px] sm:text-[11px] leading-[1.65] tracking-[0.06em] uppercase text-[#B8B8B3]">
+          His practice encompasses a diverse range of mediums and techniques,
+          bringing together African and universal concepts through visual art.
+        </p>
       </section>
 
       {/* SECTION 3: Asymmetric Curatorial Collage + Rotating Circular Stamp */}
@@ -286,7 +277,7 @@ export function HomeClient() {
             >
               <GalleryImage
                 src="/images/hero_studio_painting_1796458023993.jpg"
-                alt="Demonstration painting resting in studio"
+                alt="Painting resting in the studio"
                 title="About the Artist"
                 className="w-full h-full"
                 imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
@@ -297,9 +288,25 @@ export function HomeClient() {
 
           {/* Center column: Curatorial copy + large vertical artwork */}
           <div className="md:col-span-6 space-y-8">
-            <p className="text-[10px] sm:text-[11px] leading-[1.65] tracking-[0.06em] uppercase text-[#D4D4D0] max-w-md">
-              {ARTIST_PROFILE.statementPullQuote} EXPLORE THE FULL CATALOGUE OF DEMONSTRATION WORKS, BIOGRAPHY PLACEHOLDERS, AND UPCOMING EXHIBITION ANNOUNCEMENTS.
-            </p>
+            <div className="space-y-4">
+              <h2 className="text-2xl sm:text-3xl lg:text-[2rem] font-light uppercase tracking-[-0.015em] text-[#F5F5F3] leading-snug">
+                A Practice Rooted in Experience
+              </h2>
+              <p className="text-[10px] sm:text-[11px] leading-[1.65] tracking-[0.06em] uppercase text-[#D4D4D0] max-w-md">
+                With an artistic practice dating back to 1987, Peluola Akinkunmi Paul
+                has developed a multidisciplinary career across painting, sculpture
+                and graphic arts. His experience encompasses diverse materials,
+                exhibition presentations, commissioned works and the mentorship of
+                emerging artists.
+              </p>
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.16em] uppercase text-[#F5F5F3] hover:text-white underline underline-offset-4"
+              >
+                <span>Discover the Artist</span>
+                <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
+              </Link>
+            </div>
 
             <button
               type="button"
@@ -319,20 +326,27 @@ export function HomeClient() {
           </div>
 
           {/* Right column: Floating detail frame */}
-          <div className="md:col-span-3 flex justify-end">
+          <div className="md:col-span-3 flex flex-col items-end gap-3">
             <Link
               href="/commissions"
               className="group relative w-44 h-32 border border-[#2A2A28] bg-[#181816] block"
-              aria-label="Request a bespoke commission"
+              aria-label="Enquire about a bespoke commission"
             >
               <GalleryImage
                 src="/images/studio_artist_process_1796458023901.jpg"
-                alt="Demonstration studio pigments and workbench"
+                alt="Studio pigments and workbench"
                 title="Studio Commissions"
                 className="w-full h-full"
                 imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
                 sizes="176px"
               />
+            </Link>
+            <Link
+              href="/commissions"
+              className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.16em] uppercase text-[#F5F5F3] hover:text-white underline underline-offset-4"
+            >
+              <span>Enquire About a Commission</span>
+              <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
             </Link>
           </div>
         </div>
@@ -492,16 +506,16 @@ export function HomeClient() {
             Newsletter
           </p>
           <h2 className="text-3xl sm:text-4xl font-light uppercase tracking-wide text-[#F5F5F3]">
-            Subscribe
+            Studio Notes &amp; Updates
           </h2>
           <p className="text-[10px] sm:text-[11px] leading-[1.6] tracking-[0.08em] uppercase text-[#B8B8B3] max-w-xs mx-auto">
-            Join our list to receive exhibition announcements, new works, and studio dispatches
+            Receive occasional updates on new works, exhibitions, studio developments and selected announcements from Kpeluola Art.
           </p>
 
           {newsletterSubscribed ? (
             <div className="inline-flex items-center gap-2 border border-[#383835] bg-[#181816] px-4 py-3 text-[11px] uppercase tracking-[0.12em] text-[#F5F5F3]">
               <Check className="w-4 h-4" strokeWidth={1.5} />
-              <span>Preview subscription recorded (configure email provider to activate)</span>
+              <span>Thank you. Your interest in Studio Notes &amp; Updates has been noted.</span>
             </div>
           ) : (
             <form
@@ -517,7 +531,7 @@ export function HomeClient() {
                 required
                 value={newsletterEmail}
                 onChange={(e) => setNewsletterEmail(e.target.value)}
-                placeholder="YOUREMAIL.COM"
+                placeholder="YOUR EMAIL"
                 className="flex-1 min-w-0 bg-[#0F0F0E]/90 border border-[#383835] px-3.5 py-2.5 text-[11px] uppercase tracking-[0.12em] text-[#F5F5F3] placeholder:text-[#6E6E6A] focus:outline-none focus:border-[#F5F5F3]"
               />
               <button

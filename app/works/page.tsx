@@ -4,7 +4,7 @@ import { ARTIST_PROFILE } from '@/data/artist';
 
 export const metadata: Metadata = {
   title: 'Selected Works',
-  description: `Explore selected paintings, works on paper, and editions from ${ARTIST_PROFILE.artistName}.`,
+  description: `Explore selected works from the studio of ${ARTIST_PROFILE.artistName}.`,
 };
 
 export default function WorksPage() {

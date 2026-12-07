@@ -149,7 +149,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
           <div className="space-y-5">
             <div className="space-y-2 pr-10">
               <p className="text-[10px] tracking-[0.16em] uppercase text-[#8E8E8A] tabular-nums">
-                {artwork.catalogCode} · {artwork.category} · Demonstration Content
+                {artwork.catalogCode} · {artwork.category}
               </p>
               <h2 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3] leading-tight">
                 {artwork.title}
@@ -161,30 +161,42 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
             </p>
 
             <dl className="divide-y divide-[#262624] border-t border-b border-[#262624] text-sm">
-              <div className="py-3 grid grid-cols-3 gap-4">
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Medium</dt>
-                <dd className="col-span-2 text-[#F5F5F3]">{artwork.medium}</dd>
-              </div>
-              <div className="py-3 grid grid-cols-3 gap-4">
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Dimensions</dt>
-                <dd className="col-span-2 text-[#F5F5F3] tabular-nums">{artwork.dimensions}</dd>
-              </div>
-              <div className="py-3 grid grid-cols-3 gap-4">
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Year</dt>
-                <dd className="col-span-2 text-[#F5F5F3] tabular-nums">{artwork.year}</dd>
-              </div>
-              <div className="py-3 grid grid-cols-3 gap-4">
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Edition</dt>
-                <dd className="col-span-2 text-[#F5F5F3]">{artwork.editionInfo}</dd>
-              </div>
-              <div className="py-3 grid grid-cols-3 gap-4">
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Framing</dt>
-                <dd className="col-span-2 text-[#B8B8B3]">{artwork.framingNote}</dd>
-              </div>
-              <div className="py-3 grid grid-cols-3 gap-4">
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Delivery</dt>
-                <dd className="col-span-2 text-[#B8B8B3]">{artwork.shippingNote}</dd>
-              </div>
+              {artwork.medium && (
+                <div className="py-3 grid grid-cols-3 gap-4">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Medium</dt>
+                  <dd className="col-span-2 text-[#F5F5F3]">{artwork.medium}</dd>
+                </div>
+              )}
+              {artwork.dimensions && (
+                <div className="py-3 grid grid-cols-3 gap-4">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Dimensions</dt>
+                  <dd className="col-span-2 text-[#F5F5F3] tabular-nums">{artwork.dimensions}</dd>
+                </div>
+              )}
+              {artwork.year && (
+                <div className="py-3 grid grid-cols-3 gap-4">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Year</dt>
+                  <dd className="col-span-2 text-[#F5F5F3] tabular-nums">{artwork.year}</dd>
+                </div>
+              )}
+              {artwork.editionInfo && (
+                <div className="py-3 grid grid-cols-3 gap-4">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Edition</dt>
+                  <dd className="col-span-2 text-[#F5F5F3]">{artwork.editionInfo}</dd>
+                </div>
+              )}
+              {artwork.framingNote && (
+                <div className="py-3 grid grid-cols-3 gap-4">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Framing</dt>
+                  <dd className="col-span-2 text-[#B8B8B3]">{artwork.framingNote}</dd>
+                </div>
+              )}
+              {artwork.shippingNote && (
+                <div className="py-3 grid grid-cols-3 gap-4">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Delivery</dt>
+                  <dd className="col-span-2 text-[#B8B8B3]">{artwork.shippingNote}</dd>
+                </div>
+              )}
             </dl>
           </div>
 
@@ -195,8 +207,8 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
               </span>
               <div className="text-right">
                 <p className="text-2xl font-light text-[#F5F5F3] tabular-nums">
-                  {artwork.demoPriceUsd !== null
-                    ? `$${artwork.demoPriceUsd.toLocaleString()}`
+                  {artwork.priceUsd !== null
+                    ? `$${artwork.priceUsd.toLocaleString()}`
                     : 'Upon Enquiry'}
                 </p>
                 <p className="text-[11px] text-[#8E8E8A]">{artwork.priceDisplayNote}</p>
@@ -204,7 +216,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
-              {artwork.forSale && artwork.demoPriceUsd !== null && (
+              {artwork.forSale && artwork.priceUsd !== null && (
                 <button
                   type="button"
                   onClick={() => {
@@ -222,7 +234,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
                 onClick={onClose}
                 className="flex-1 min-h-[44px] inline-flex items-center justify-center border border-[#383835] text-[#F5F5F3] px-5 py-3 text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-[#1E1E1C] transition-colors"
               >
-                Inquire
+                Enquire
               </Link>
             </div>
           </div>

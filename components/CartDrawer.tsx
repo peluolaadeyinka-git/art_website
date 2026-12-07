@@ -2,10 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { X, Plus, Minus, Trash2, CheckCircle2, Info } from 'lucide-react';
+import { X, Plus, Minus, Trash2, CheckCircle2 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
 import { GalleryImage } from '@/components/GalleryImage';
-import { ARTIST_PROFILE } from '@/data/artist';
 
 export function CartDrawer() {
   const {
@@ -67,7 +66,7 @@ export function CartDrawer() {
               Collector Bag
             </h2>
             <p className="text-[11px] uppercase tracking-[0.1em] text-[#8E8E8A] mt-0.5">
-              Demonstration acquisition preview
+              Acquisition enquiries
             </p>
           </div>
           <button
@@ -86,17 +85,17 @@ export function CartDrawer() {
               <div className="flex items-center gap-2 text-[#F5F5F3]">
                 <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span className="text-[11px] font-medium tracking-[0.14em] uppercase">
-                  Preview Summary Recorded
+                  Enquiry Summary
                 </span>
               </div>
               <h3 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3]">
                 Reference {submittedRef}
               </h3>
               <p className="text-sm text-[#B8B8B3] leading-relaxed">
-                Thank you, {buyerName}. Live payment processing and automated email dispatch are not yet connected, so no charge was made and no message was transmitted externally.
+                Thank you, {buyerName}. Your acquisition enquiry has been prepared. This is a request summary rather than a confirmed order, and no payment has been taken.
               </p>
               <p className="text-xs text-[#8E8E8A] leading-relaxed">
-                External configuration required: connect Stripe (for live checkout) and a server-side email route before accepting live collector orders.
+                Please send the details through the studio contact page so the studio can confirm availability, pricing and delivery.
               </p>
               <div className="pt-2 flex flex-wrap gap-3">
                 <button
@@ -124,7 +123,7 @@ export function CartDrawer() {
                 Your collector bag is empty.
               </p>
               <p className="text-sm text-[#8E8E8A] max-w-xs mx-auto leading-relaxed">
-                Explore available demonstration paintings, works on paper, and editions in the shop.
+                Explore original paintings, works on paper and editions in the shop.
               </p>
               <Link
                 href="/shop"
@@ -151,7 +150,7 @@ export function CartDrawer() {
                     />
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <p className="text-[10px] text-[#8E8E8A] tracking-[0.14em] uppercase">
-                        {artwork.catalogCode} · Demo Work
+                        {artwork.catalogCode} · {artwork.category}
                       </p>
                       <h3 className="text-sm font-normal uppercase tracking-wide text-[#F5F5F3] leading-snug">
                         {artwork.title}
@@ -161,7 +160,7 @@ export function CartDrawer() {
                       </p>
                       <div className="flex items-center justify-between pt-2">
                         <span className="text-sm font-medium text-[#F5F5F3] tabular-nums">
-                          ${((artwork.demoPriceUsd ?? 0) * quantity).toLocaleString()}
+                          ${((artwork.priceUsd ?? 0) * quantity).toLocaleString()}
                         </span>
 
                         <div className="flex items-center gap-2">
@@ -204,15 +203,6 @@ export function CartDrawer() {
                     </div>
                   </div>
                 ))}
-              </div>
-
-              <div className="border border-[#2A2A28] bg-[#181816] p-4 space-y-2 text-xs text-[#B8B8B3]">
-                <div className="flex items-start gap-2">
-                  <Info className="w-4 h-4 text-[#F5F5F3] shrink-0 mt-0.5" strokeWidth={1.5} />
-                  <p className="leading-relaxed">
-                    {ARTIST_PROFILE.externalIntegrationsNotice.paymentGateway}
-                  </p>
-                </div>
               </div>
 
               <form onSubmit={handleReservationSubmit} className="space-y-4 pt-2">
@@ -286,7 +276,7 @@ export function CartDrawer() {
 
                 <div className="pt-3 border-t border-[#262624] space-y-3">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-[#9A9A95]">Demo Subtotal</span>
+                    <span className="text-[#9A9A95]">Subtotal</span>
                     <span className="font-medium text-[#F5F5F3] tabular-nums">
                       ${subtotalUsd.toLocaleString()}
                     </span>

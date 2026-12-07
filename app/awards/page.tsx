@@ -4,8 +4,8 @@ import { AWARDS } from '@/data/awards';
 import { ARTIST_PROFILE } from '@/data/artist';
 
 export const metadata: Metadata = {
-  title: 'Awards & Recognition',
-  description: `Awards, fellowships, residencies, and institutional recognition for ${ARTIST_PROFILE.artistName}.`,
+  title: 'Recognition & Affiliations',
+  description: `Recognition, professional affiliations, and media features for ${ARTIST_PROFILE.artistName}.`,
 };
 
 export default function AwardsPage() {
@@ -13,14 +13,14 @@ export default function AwardsPage() {
     <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-14 md:py-20 space-y-14">
       <div className="border-b border-[#2A2A28] pb-8 space-y-4">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
-          Professional Recognition · Editable Placeholders
+          Professional Recognition
         </p>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <h1 className="text-4xl md:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
-            Awards &amp; Recognition
+            Recognition &amp; Affiliations
           </h1>
           <p className="text-xs uppercase tracking-[0.06em] text-[#B8B8B3] max-w-xl leading-relaxed">
-            Structured record for prizes, grants, artist residencies, and public collections. Replace placeholder entries with verified honors in data/awards.ts.
+            Professional memberships, selected representation and media features.
           </p>
         </div>
       </div>
@@ -35,7 +35,9 @@ export default function AwardsPage() {
               <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#F5F5F3]">
                 {item.category}
               </p>
-              <p className="text-xs text-[#8E8E8A] tabular-nums">{item.year}</p>
+              {item.year !== '—' && (
+                <p className="text-xs text-[#8E8E8A] tabular-nums">{item.year}</p>
+              )}
             </div>
 
             <div className="lg:col-span-5 space-y-1.5">
@@ -57,7 +59,7 @@ export default function AwardsPage() {
       <div className="bg-[#141413] border border-[#2A2A28] p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="space-y-1">
           <h2 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3]">
-            Press &amp; Exhibition Inquiries
+            Press &amp; Exhibition Enquiries
           </h2>
           <p className="text-sm text-[#9A9A95]">
             For institutional loans, jury documentation, or press kits, contact the studio directly.

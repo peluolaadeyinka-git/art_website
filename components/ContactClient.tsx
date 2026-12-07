@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, CheckCircle2, Info, ExternalLink } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ExternalLink } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
 
 export function ContactClient({ initialSubject = '' }: { initialSubject?: string }) {
@@ -28,14 +28,14 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
       {/* Header */}
       <div className="border-b border-[#2A2A28] pb-8 space-y-4">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
-          Studio &amp; Representation · Editable Placeholders
+          Studio &amp; Representation
         </p>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <h1 className="text-4xl md:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
             Contact
           </h1>
           <p className="text-xs uppercase tracking-[0.06em] text-[#B8B8B3] max-w-xl leading-relaxed">
-            For artwork acquisitions, exhibition loans, press interviews, or studio visits. Replace all placeholder details in data/artist.ts.
+            For artwork acquisitions, exhibition loans, press interviews, commissions and studio visits.
           </p>
         </div>
       </div>
@@ -53,7 +53,7 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
                   Contact Email
                 </dt>
                 <dd className="text-sm text-[#F5F5F3] break-all">
-                  {ARTIST_PROFILE.contact.email}
+                  {ARTIST_PROFILE.contact.email || 'Not supplied'}
                 </dd>
               </div>
 
@@ -105,7 +105,7 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
           {/* Gallery / Representation Information */}
           <div className="space-y-3 border-t border-[#2A2A28] pt-6">
             <h2 className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#8E8E8A]">
-              Gallery &amp; Representation
+              Representation
             </h2>
             <p className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
               {ARTIST_PROFILE.contact.representation.galleryName}
@@ -124,7 +124,7 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
               Social Channels
             </h2>
             <p className="text-xs text-[#8E8E8A] leading-relaxed">
-              No social handles have been invented. Supply real profile URLs in data/artist.ts to activate live links.
+              Official social channels will be listed here once confirmed.
             </p>
             <ul className="divide-y divide-[#2A2A28] border-t border-b border-[#2A2A28]">
               {ARTIST_PROFILE.socialLinks.map((social) => (
@@ -142,12 +142,12 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs text-[#F5F5F3] hover:underline"
                     >
-                      <span>{social.handlePlaceholder}</span>
+                      <span>{social.handle}</span>
                       <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </a>
                   ) : (
                     <span className="text-xs text-[#7A7A76]">
-                      {social.handlePlaceholder}
+                      {social.handle || 'Not listed'}
                     </span>
                   )}
                 </li>
@@ -168,9 +168,8 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
           </div>
 
           <div className="border border-[#2A2A28] bg-[#181816] p-4 flex items-start gap-3 text-xs text-[#B8B8B3]">
-            <Info className="w-4 h-4 text-[#F5F5F3] shrink-0 mt-0.5" strokeWidth={1.5} />
             <p className="leading-relaxed">
-              {ARTIST_PROFILE.externalIntegrationsNotice.enquiryDelivery}
+              Please include details of the work or enquiry so the studio can respond accurately. Automated email delivery is not yet active; submissions are saved in this browser session.
             </p>
           </div>
 
@@ -179,14 +178,14 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
               <div className="flex items-center gap-2 text-[#F5F5F3]">
                 <CheckCircle2 className="w-5 h-5" strokeWidth={1.5} />
                 <span className="text-[11px] font-medium uppercase tracking-[0.14em]">
-                  Enquiry Preview Recorded
+                  Enquiry Recorded
                 </span>
               </div>
               <h3 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3]">
                 Reference {submittedRef}
               </h3>
               <p className="text-sm text-[#B8B8B3] leading-relaxed">
-                Thank you, {name}. Your message regarding “{subject}” passed validation in preview mode. Email delivery requires configuring an external mail provider or API route.
+                Thank you, {name}. Your enquiry regarding “{subject}” has been saved in this browser session. Automated email delivery is not yet active.
               </p>
               <button
                 type="button"
@@ -270,7 +269,7 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
                 type="submit"
                 className="w-full sm:w-auto min-h-[44px] px-7 py-3 bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-white transition-colors"
               >
-                Preview Enquiry Submission
+                Send Enquiry
               </button>
             </form>
           )}

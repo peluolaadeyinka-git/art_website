@@ -28,14 +28,14 @@ export function WorksGalleryClient() {
       {/* Page Header */}
       <div className="border-b border-[#2A2A28] pb-8 space-y-4">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
-          Catalogue Raisonné · Demonstration Archive
+          Selected Works · Studio Archive
         </p>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <h1 className="text-4xl md:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
             Selected Works
           </h1>
           <p className="text-xs uppercase tracking-[0.06em] text-[#B8B8B3] max-w-xl leading-relaxed">
-            Temporary demonstration works illustrating gallery presentation, medium filtering, and high-resolution artwork inspection. Replace with verified artworks in data/artworks.ts.
+            A selection of works from the studio of Peluola Akinkunmi Paul. Catalogue details are available on enquiry.
           </p>
         </div>
       </div>
@@ -147,10 +147,14 @@ export function WorksGalleryClient() {
                     {work.title}
                   </button>
                 </h2>
-                <p className="text-xs text-[#B8B8B3] leading-relaxed">{work.medium}</p>
-                <p className="text-[11px] text-[#7A7A76] tabular-nums">
-                  {work.dimensions} · {work.year}
-                </p>
+                {work.medium && (
+                  <p className="text-xs text-[#B8B8B3] leading-relaxed">{work.medium}</p>
+                )}
+                {(work.dimensions || work.year) && (
+                  <p className="text-[11px] text-[#7A7A76] tabular-nums">
+                    {[work.dimensions, work.year].filter(Boolean).join(' · ')}
+                  </p>
+                )}
               </div>
             </article>
           ))}
