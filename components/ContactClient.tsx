@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, CheckCircle2, ExternalLink } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
+import { getWhatsAppUrl, toTelHref } from '@/lib/contact';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 
 export function ContactClient({ initialSubject = '' }: { initialSubject?: string }) {
   const [name, setName] = useState('');
@@ -12,6 +14,8 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+
+  const whatsappUrl = getWhatsAppUrl();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,19 +54,63 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
             <dl className="divide-y divide-[#2A2A28] border-t border-b border-[#2A2A28]">
               <div className="py-4 space-y-1">
                 <dt className="text-[10px] uppercase tracking-[0.14em] text-[#7A7A76]">
-                  Contact Email
+                  Email
                 </dt>
                 <dd className="text-sm text-[#F5F5F3] break-all">
-                  {ARTIST_PROFILE.contact.email || 'Not supplied'}
+                  <a
+                    href={`mailto:${ARTIST_PROFILE.contact.email}`}
+                    className="underline underline-offset-4 decoration-[#3A3A37] hover:decoration-[#F5F5F3] transition-colors"
+                  >
+                    {ARTIST_PROFILE.contact.email}
+                  </a>
                 </dd>
               </div>
 
               <div className="py-4 space-y-1">
                 <dt className="text-[10px] uppercase tracking-[0.14em] text-[#7A7A76]">
-                  Telephone (Optional)
+                  Telephone
                 </dt>
-                <dd className="text-sm text-[#B8B8B3]">
-                  {ARTIST_PROFILE.contact.phone || 'Not supplied'}
+                <dd className="text-sm text-[#B8B8B3] space-y-1">
+                  {ARTIST_PROFILE.contact.phone ? (
+                    <a
+                      href={toTelHref(ARTIST_PROFILE.contact.phone)}
+                      className="block hover:text-[#F5F5F3] transition-colors"
+                    >
+                      {ARTIST_PROFILE.contact.phone}
+                    </a>
+                  ) : (
+                    <span>Not supplied</span>
+                  )}
+                  {ARTIST_PROFILE.contact.phoneAlt && (
+                    <a
+                      href={toTelHref(ARTIST_PROFILE.contact.phoneAlt)}
+                      className="block hover:text-[#F5F5F3] transition-colors"
+                    >
+                      {ARTIST_PROFILE.contact.phoneAlt}
+                    </a>
+                  )}
+                </dd>
+              </div>
+
+              <div className="py-4 space-y-1">
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-[#7A7A76]">
+                  WhatsApp
+                </dt>
+                <dd className="text-sm">
+                  {whatsappUrl ? (
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-[#F5F5F3] hover:underline underline-offset-4"
+                    >
+                      <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
+                      <span>Chat with the studio</span>
+                      <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </a>
+                  ) : (
+                    <span className="text-[#7A7A76]">Not listed</span>
+                  )}
                 </dd>
               </div>
 
@@ -169,8 +217,28 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
 
           <div className="border border-[#2A2A28] bg-[#181816] p-4 flex items-start gap-3 text-xs text-[#B8B8B3]">
             <p className="leading-relaxed">
-              Please include details of the work or enquiry so the studio can respond accurately. Automated email delivery is not yet active; submissions are saved in this browser session.
+              Please include details of the work or enquiry so the studio can respond accurately. The online form records your message in this browser session; automated email delivery is not active yet. For a direct reply, use the email or WhatsApp options below.
             </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <a
+              href={`mailto:${ARTIST_PROFILE.contact.email}?subject=${encodeURIComponent('Studio Enquiry')}`}
+              className="inline-flex items-center justify-center min-h-[44px] px-4 py-3 bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-white transition-colors"
+            >
+              Email the Studio
+            </a>
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-3 border border-[#2E2E2B] text-[#F5F5F3] text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-[#1E1E1C] hover:border-[#3A3A37] transition-colors"
+              >
+                <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
+                Chat on WhatsApp
+              </a>
+            )}
           </div>
 
           {submittedRef ? (
@@ -185,7 +253,7 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
                 Reference {submittedRef}
               </h3>
               <p className="text-sm text-[#B8B8B3] leading-relaxed">
-                Thank you, {name}. Your enquiry regarding “{subject}” has been saved in this browser session. Automated email delivery is not yet active.
+                Thank you, {name}. Your enquiry regarding “{subject}” has been recorded in this browser session. For a direct reply, email {ARTIST_PROFILE.contact.email} or message the studio on WhatsApp.
               </p>
               <button
                 type="button"

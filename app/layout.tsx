@@ -5,6 +5,7 @@ import { CartProvider } from '@/components/CartProvider';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { CartDrawer } from '@/components/CartDrawer';
+import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { ARTIST_PROFILE } from '@/data/artist';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -70,6 +71,26 @@ export default function RootLayout({
     sameAs: socialUrls,
   };
 
+  const personJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: ARTIST_PROFILE.artistName,
+    alternateName: ARTIST_PROFILE.studioWordmark,
+    jobTitle: 'Visual Artist, Painter and Sculptor',
+    url: appUrl,
+    email: `mailto:${ARTIST_PROFILE.contact.email}`,
+    telephone: [ARTIST_PROFILE.contact.phone, ARTIST_PROFILE.contact.phoneAlt].filter(
+      (value): value is string => Boolean(value)
+    ),
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Ibadan',
+      addressRegion: 'Oyo State',
+      addressCountry: 'NG',
+    },
+    sameAs: socialUrls,
+  };
+
   return (
     <html lang="en" className={jakarta.variable}>
       <body
@@ -80,11 +101,16 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+        />
         <CartProvider>
           <SiteHeader />
           <main className="flex-1">{children}</main>
           <SiteFooter />
           <CartDrawer />
+          <WhatsAppButton />
         </CartProvider>
       </body>
     </html>

@@ -2,8 +2,11 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ARTIST_PROFILE } from '@/data/artist';
+import { getWhatsAppUrl, toTelHref } from '@/lib/contact';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 
 export function SiteFooter() {
+  const whatsappUrl = getWhatsAppUrl();
   return (
     <footer className="border-t border-[#262624] bg-[#0F0F0E] text-[#F5F5F3]">
       <div className="max-w-[1400px] mx-auto px-6 md:px-10 pt-16 pb-12">
@@ -47,15 +50,54 @@ export function SiteFooter() {
           <div className="md:col-span-6 space-y-12">
             <div className="space-y-1 text-[10px] uppercase tracking-[0.14em] text-[#9A9A95] leading-relaxed">
               {ARTIST_PROFILE.contact.phone && (
-                <p>T. {ARTIST_PROFILE.contact.phone}</p>
+                <p>
+                  T.{' '}
+                  <a
+                    href={toTelHref(ARTIST_PROFILE.contact.phone)}
+                    className="hover:text-white transition-colors"
+                  >
+                    {ARTIST_PROFILE.contact.phone}
+                  </a>
+                </p>
+              )}
+              {ARTIST_PROFILE.contact.phoneAlt && (
+                <p>
+                  T.{' '}
+                  <a
+                    href={toTelHref(ARTIST_PROFILE.contact.phoneAlt)}
+                    className="hover:text-white transition-colors"
+                  >
+                    {ARTIST_PROFILE.contact.phoneAlt}
+                  </a>
+                </p>
               )}
               {ARTIST_PROFILE.contact.email ? (
-                <p className="text-[#F5F5F3] break-all">{ARTIST_PROFILE.contact.email}</p>
+                <p className="text-[#F5F5F3] break-all">
+                  <a
+                    href={`mailto:${ARTIST_PROFILE.contact.email}`}
+                    className="hover:text-white transition-colors"
+                  >
+                    {ARTIST_PROFILE.contact.email}
+                  </a>
+                </p>
               ) : (
                 <p>
                   <Link href="/contact" className="text-[#F5F5F3] hover:text-white transition-colors">
                     Contact the studio
                   </Link>
+                </p>
+              )}
+              {whatsappUrl && (
+                <p>
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[#F5F5F3] hover:text-white transition-colors"
+                  >
+                    <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
+                    Chat on WhatsApp
+                  </a>
                 </p>
               )}
             </div>
