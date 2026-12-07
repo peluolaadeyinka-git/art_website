@@ -68,6 +68,17 @@ export function ShopClient() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="shop-sort" className="sr-only">
+            Sort artworks
+          </label>
+          <select
+            id="shop-sort"
+            defaultValue="catalog"
+            className="bg-[#141413] border border-[#2E2E2B] px-3 py-2 text-[11px] uppercase tracking-[0.1em] text-[#F5F5F3] focus:outline-none focus:border-[#F5F5F3]"
+          >
+            <option value="catalog">Sort: Catalog Order</option>
+          </select>
+
           <button
             type="button"
             onClick={openCart}
