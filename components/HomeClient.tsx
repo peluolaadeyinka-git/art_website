@@ -85,7 +85,7 @@ export function HomeClient() {
       meta: 'ORIGINALS · EDITIONS',
       tag: 'SHOP / ACQUISITIONS',
       summary:
-        'Discover a curated selection of original artworks and editions available for acquisition. Explore available paintings, sculptures and selected works, and find a piece to make part of your collection.',
+        'The studio welcomes enquiries about original works, editions and commissioned pieces. Availability and pricing for individual works are provided on enquiry.',
       href: '/shop',
       cta: 'EXPLORE AVAILABLE WORKS',
       image: '/images/20211102_145745.jpg',
@@ -515,7 +515,7 @@ export function HomeClient() {
           {newsletterSubscribed ? (
             <div className="inline-flex items-center gap-2 border border-[#383835] bg-[#181816] px-4 py-3 text-[11px] uppercase tracking-[0.12em] text-[#F5F5F3]">
               <Check className="w-4 h-4" strokeWidth={1.5} />
-              <span>Thank you. Your interest in Studio Notes &amp; Updates has been noted.</span>
+              <span>Thank you. Your Studio Notes &amp; Updates interest was recorded in this browser session.</span>
             </div>
           ) : (
             <form
