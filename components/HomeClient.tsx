@@ -564,7 +564,10 @@ export function HomeClient() {
           onPointerMove={handleRibbonPointerMove}
           onPointerUp={endRibbonDrag}
           onPointerCancel={endRibbonDrag}
-          onLostPointerCapture={endRibbonDrag}
+          onLostPointerCapture={(event) => {
+            // Ignore bubbled capture loss from child links (implicit touch capture).
+            if (event.target === event.currentTarget) endRibbonDrag(event);
+          }}
           onClickCapture={handleRibbonClickCapture}
           onDragStart={(event) => event.preventDefault()}
         >
