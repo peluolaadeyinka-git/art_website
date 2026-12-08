@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Plus, Check } from 'lucide-react';
@@ -21,7 +21,7 @@ const RIBBON_LINKS = [
   { label: 'AWARDS', href: '/awards' },
 ];
 
-const RIBBON_LOOPS = 4;
+const RIBBON_LOOPS = 6;
 
 interface PreviewSlideProps {
   work: Artwork;
@@ -65,6 +65,126 @@ export function HomeClient() {
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
   const [featuredIndex, setFeaturedIndex] = useState(2);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
+
+  // Marquee manual interaction (drag / swipe) on top of the CSS auto-scroll.
+  const ribbonStripRef = useRef<HTMLDivElement>(null);
+  const ribbonDragRef = useRef<HTMLDivElement>(null);
+  const ribbonGesture = useRef({
+    active: false,
+    captured: false,
+    pointerId: -1,
+    lastX: 0,
+    travelled: 0,
+    offset: 0,
+    suppressClickUntil: 0,
+  });
+  const [isRibbonDragging, setIsRibbonDragging] = useState(false);
+  const [isRibbonHovered, setIsRibbonHovered] = useState(false);
+  const isRibbonPaused = isRibbonDragging || isRibbonHovered;
+
+  // Width of a single repeated row. Shifting by exactly this distance is
+  // visually identical, so it can be used to wrap drag offset invisibly.
+  const getRibbonLoopWidth = () => {
+    const strip = ribbonStripRef.current;
+    if (!strip) return 0;
+    const width = strip.getBoundingClientRect().width;
+    return width ? width / RIBBON_LOOPS : 0;
+  };
+
+  const applyRibbonOffset = () => {
+    const node = ribbonDragRef.current;
+    if (node) {
+      node.style.transform = `translate3d(${ribbonGesture.current.offset}px, 0, 0)`;
+    }
+  };
+
+  const wrapRibbonOffset = () => {
+    const loopWidth = getRibbonLoopWidth();
+    if (!loopWidth) return;
+    const gesture = ribbonGesture.current;
+    // Keep the offset inside (-loopWidth, 0] without any visible jump.
+    gesture.offset -= Math.ceil(gesture.offset / loopWidth) * loopWidth;
+  };
+
+  const handleRibbonPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const gesture = ribbonGesture.current;
+    gesture.active = true;
+    gesture.captured = false;
+    gesture.pointerId = event.pointerId;
+    gesture.lastX = event.clientX;
+    gesture.travelled = 0;
+    setIsRibbonDragging(true);
+  };
+
+  const handleRibbonPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = ribbonGesture.current;
+    if (!gesture.active || gesture.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - gesture.lastX;
+    gesture.lastX = event.clientX;
+    gesture.travelled += Math.abs(deltaX);
+
+    // Capture only once a real drag starts, so plain clicks still reach links.
+    if (!gesture.captured && gesture.travelled > 6) {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        gesture.captured = true;
+      } catch {
+        /* pointer may already be gone */
+      }
+    }
+
+    if (deltaX === 0) return;
+    gesture.offset += deltaX;
+    wrapRibbonOffset();
+    applyRibbonOffset();
+  };
+
+  const endRibbonDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = ribbonGesture.current;
+    if (!gesture.active) return;
+
+    gesture.active = false;
+    if (gesture.captured) {
+      try {
+        if (event.currentTarget.hasPointerCapture(gesture.pointerId)) {
+          event.currentTarget.releasePointerCapture(gesture.pointerId);
+        }
+      } catch {
+        /* capture already released */
+      }
+      gesture.captured = false;
+    }
+
+    wrapRibbonOffset();
+    applyRibbonOffset();
+    if (gesture.travelled > 6) {
+      gesture.suppressClickUntil = performance.now() + 700;
+    }
+    setIsRibbonDragging(false);
+    setIsRibbonHovered(event.pointerType === 'mouse' && event.currentTarget.matches(':hover'));
+  };
+
+  const handleRibbonPointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse') setIsRibbonHovered(true);
+  };
+
+  const handleRibbonPointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || ribbonGesture.current.active) return;
+    setIsRibbonHovered(false);
+  };
+
+  const handleRibbonClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    const gesture = ribbonGesture.current;
+    if (gesture.travelled > 6 || performance.now() < gesture.suppressClickUntil) {
+      // A drag just happened, so don't treat the release as a link click.
+      event.preventDefault();
+      event.stopPropagation();
+      gesture.travelled = 0;
+      gesture.suppressClickUntil = 0;
+    }
+  };
 
   // Used in the curatorial collage below, which stays fixed.
   const leftThumbWork = ARTWORKS[1];
@@ -449,27 +569,46 @@ export function HomeClient() {
         aria-label="Studio Navigation Ribbon"
         className="border-t border-b border-[#222220] py-6 overflow-hidden select-none"
       >
-        <div className="animate-marquee">
-          {Array.from({ length: RIBBON_LOOPS }, (_, loopIdx) => (
+        <div
+          className={`touch-pan-y ${isRibbonDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+          onPointerDown={handleRibbonPointerDown}
+          onPointerMove={handleRibbonPointerMove}
+          onPointerUp={endRibbonDrag}
+          onPointerCancel={endRibbonDrag}
+          onLostPointerCapture={endRibbonDrag}
+          onPointerEnter={handleRibbonPointerEnter}
+          onPointerLeave={handleRibbonPointerLeave}
+          onClickCapture={handleRibbonClickCapture}
+          onDragStart={(event) => event.preventDefault()}
+        >
+          <div ref={ribbonDragRef} className="will-change-transform">
             <div
-              key={loopIdx}
-              aria-hidden={loopIdx > 0}
-              className="flex items-center gap-8 pr-8 text-3xl sm:text-5xl lg:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3] whitespace-nowrap"
+              ref={ribbonStripRef}
+              className="animate-marquee"
+              style={{ animationPlayState: isRibbonPaused ? 'paused' : 'running' }}
             >
-              {RIBBON_LINKS.map((item) => (
-                <React.Fragment key={item.href}>
-                  <Link
-                    href={item.href}
-                    tabIndex={loopIdx > 0 ? -1 : undefined}
-                    className="hover:text-[#9A9A95] transition-colors"
-                  >
-                    {item.label}
-                  </Link>
-                  <span className="text-[#4A4A46]">/</span>
-                </React.Fragment>
+              {Array.from({ length: RIBBON_LOOPS }, (_, loopIdx) => (
+                <div
+                  key={loopIdx}
+                  aria-hidden={loopIdx > 0}
+                  className="flex items-center gap-8 pr-8 text-3xl sm:text-5xl lg:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3] whitespace-nowrap"
+                >
+                  {RIBBON_LINKS.map((item) => (
+                    <React.Fragment key={item.href}>
+                      <Link
+                        href={item.href}
+                        tabIndex={loopIdx > 0 ? -1 : undefined}
+                        className="hover:text-[#9A9A95] transition-colors"
+                      >
+                        {item.label}
+                      </Link>
+                      <span className="text-[#4A4A46]">/</span>
+                    </React.Fragment>
+                  ))}
+                </div>
               ))}
             </div>
-          ))}
+          </div>
         </div>
       </section>
 

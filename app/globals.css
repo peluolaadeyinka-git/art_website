@@ -43,11 +43,7 @@
   display: flex;
   width: max-content;
   will-change: transform;
-  animation: marquee-scroll 80s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
+  animation: marquee-scroll 120s linear infinite;
 }
 
 @keyframes spin-slow {
@@ -64,7 +60,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee,
   .animate-spin-slow {
     animation: none !important;
   }
@@ -74,5 +69,13 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* The studio ribbon is intentionally kept in motion, with drag/swipe and
+     hover pause available for anyone who wants to stop it. */
+  .animate-marquee {
+    animation: marquee-scroll 120s linear infinite !important;
+    animation-duration: 120s !important;
+    animation-iteration-count: infinite !important;
   }
 }
