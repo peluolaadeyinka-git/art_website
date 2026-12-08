@@ -79,8 +79,7 @@ export function HomeClient() {
     suppressClickUntil: 0,
   });
   const [isRibbonDragging, setIsRibbonDragging] = useState(false);
-  const [isRibbonHovered, setIsRibbonHovered] = useState(false);
-  const isRibbonPaused = isRibbonDragging || isRibbonHovered;
+  const isRibbonPaused = isRibbonDragging;
 
   // Width of a single repeated row. Shifting by exactly this distance is
   // visually identical, so it can be used to wrap drag offset invisibly.
@@ -163,16 +162,6 @@ export function HomeClient() {
       gesture.suppressClickUntil = performance.now() + 700;
     }
     setIsRibbonDragging(false);
-    setIsRibbonHovered(event.pointerType === 'mouse' && event.currentTarget.matches(':hover'));
-  };
-
-  const handleRibbonPointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse') setIsRibbonHovered(true);
-  };
-
-  const handleRibbonPointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || ribbonGesture.current.active) return;
-    setIsRibbonHovered(false);
   };
 
   const handleRibbonClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -576,8 +565,6 @@ export function HomeClient() {
           onPointerUp={endRibbonDrag}
           onPointerCancel={endRibbonDrag}
           onLostPointerCapture={endRibbonDrag}
-          onPointerEnter={handleRibbonPointerEnter}
-          onPointerLeave={handleRibbonPointerLeave}
           onClickCapture={handleRibbonClickCapture}
           onDragStart={(event) => event.preventDefault()}
         >
