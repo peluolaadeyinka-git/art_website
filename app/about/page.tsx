@@ -14,7 +14,7 @@ const MENTORED_ARTISTS: { name: string; practice: string | null; url: string | n
   {
     name: 'Tope Fatunbi',
     practice: 'TOPFAT ART',
-    url: 'https://1-54.com/new-york/artist-list/tope-fatunmbi',
+    url: 'https://www.facebook.com/tope.fatunmbi.3/',
   },
   {
     name: 'Eyitayo Alagbe',
