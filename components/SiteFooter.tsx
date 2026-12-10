@@ -49,28 +49,17 @@ export function SiteFooter() {
           {/* Right: Contact & Two Directory Columns */}
           <div className="md:col-span-6 space-y-12">
             <div className="space-y-1 text-[10px] uppercase tracking-[0.14em] text-[#9A9A95] leading-relaxed">
-              {ARTIST_PROFILE.contact.phone && (
-                <p>
+              {ARTIST_PROFILE.contact.phones.map((phone) => (
+                <p key={phone}>
                   T.{' '}
                   <a
-                    href={toTelHref(ARTIST_PROFILE.contact.phone)}
+                    href={toTelHref(phone)}
                     className="hover:text-white transition-colors"
                   >
-                    {ARTIST_PROFILE.contact.phone}
+                    {phone}
                   </a>
                 </p>
-              )}
-              {ARTIST_PROFILE.contact.phoneAlt && (
-                <p>
-                  T.{' '}
-                  <a
-                    href={toTelHref(ARTIST_PROFILE.contact.phoneAlt)}
-                    className="hover:text-white transition-colors"
-                  >
-                    {ARTIST_PROFILE.contact.phoneAlt}
-                  </a>
-                </p>
-              )}
+              ))}
               {ARTIST_PROFILE.contact.email ? (
                 <p className="text-[#F5F5F3] break-all">
                   <a

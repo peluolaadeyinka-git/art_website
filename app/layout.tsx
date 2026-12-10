@@ -79,9 +79,7 @@ export default function RootLayout({
     jobTitle: 'Visual Artist, Painter and Sculptor',
     url: appUrl,
     email: `mailto:${ARTIST_PROFILE.contact.email}`,
-    telephone: [ARTIST_PROFILE.contact.phone, ARTIST_PROFILE.contact.phoneAlt].filter(
-      (value): value is string => Boolean(value)
-    ),
+    telephone: ARTIST_PROFILE.contact.phones,
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Ibadan',

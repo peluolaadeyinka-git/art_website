@@ -27,8 +27,7 @@ export interface ArtistProfile {
   }[];
   contact: {
     email: string;
-    phone: string | null;
-    phoneAlt: string | null;
+    phones: string[];
     whatsapp: string | null;
     studioAddress: string;
     visitingHoursNote: string;
@@ -106,9 +105,8 @@ export const ARTIST_PROFILE: ArtistProfile = {
     },
   ],
   contact: {
-    email: 'kpeluola@yahoo.com',
-    phone: '+234 803 654 4474',
-    phoneAlt: '+234 806 941 6146',
+    email: 'kpeluolaartgallery@gmail.com',
+    phones: ['+234 803 654 4474', '+234 806 941 6146', '+234 803 596 6101'],
     whatsapp: '+234 806 941 6146',
     studioAddress: 'Ibadan, Oyo State, Nigeria',
     visitingHoursNote: 'Studio visits are by appointment.',

@@ -71,23 +71,18 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
                   Telephone
                 </dt>
                 <dd className="text-sm text-[#B8B8B3] space-y-1">
-                  {ARTIST_PROFILE.contact.phone ? (
-                    <a
-                      href={toTelHref(ARTIST_PROFILE.contact.phone)}
-                      className="block hover:text-[#F5F5F3] transition-colors"
-                    >
-                      {ARTIST_PROFILE.contact.phone}
-                    </a>
+                  {ARTIST_PROFILE.contact.phones.length > 0 ? (
+                    ARTIST_PROFILE.contact.phones.map((phone) => (
+                      <a
+                        key={phone}
+                        href={toTelHref(phone)}
+                        className="block hover:text-[#F5F5F3] transition-colors"
+                      >
+                        {phone}
+                      </a>
+                    ))
                   ) : (
                     <span>Not supplied</span>
-                  )}
-                  {ARTIST_PROFILE.contact.phoneAlt && (
-                    <a
-                      href={toTelHref(ARTIST_PROFILE.contact.phoneAlt)}
-                      className="block hover:text-[#F5F5F3] transition-colors"
-                    >
-                      {ARTIST_PROFILE.contact.phoneAlt}
-                    </a>
                   )}
                 </dd>
               </div>
