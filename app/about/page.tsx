@@ -189,6 +189,23 @@ export default function AboutPage() {
           ))}
         </div>
       </section>
+
+      {/* Artists Mentored */}
+      <section className="border-t border-[#2A2A28] pt-16 space-y-6">
+        <div className="space-y-2">
+          <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
+            Mentorship
+          </p>
+          <h2 className="text-3xl font-light uppercase tracking-wide text-[#F5F5F3]">
+            Artists Mentored
+          </h2>
+        </div>
+        <p className="text-sm text-[#9A9A95] leading-relaxed max-w-2xl">
+          Alongside his own practice, {ARTIST_PROFILE.artistName} has trained and
+          mentored apprentices who have gone on to become practising artists,
+          contributing to the wider development of the visual arts.
+        </p>
+      </section>
     </div>
   );
 }
