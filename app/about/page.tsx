@@ -28,7 +28,7 @@ const MENTORED_ARTISTS: { name: string; practice: string | null; url: string | n
   },
   {
     name: 'Taiwo Adegoke',
-    practice: null,
+    practice: 'Taiwo Artz',
     url: 'https://www.facebook.com/Fimile112',
   },
   { name: 'Rilwan Lawal', practice: null, url: null },
