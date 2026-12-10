@@ -19,7 +19,7 @@ export default function AboutPage() {
           Biography &amp; Studio Practice
         </p>
         <h1 className="text-4xl md:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
-          About {ARTIST_PROFILE.artistName}
+          Meet {ARTIST_PROFILE.artistName}
         </h1>
         <p className="text-xs uppercase tracking-[0.1em] text-[#B8B8B3] max-w-2xl leading-relaxed">
           {ARTIST_PROFILE.disciplineLine} · {ARTIST_PROFILE.location}
@@ -31,16 +31,16 @@ export default function AboutPage() {
         <div className="lg:col-span-7 space-y-8">
           <div className="aspect-[4/3] border border-[#2A2A28]">
             <GalleryImage
-              src="/images/studio_artist_process_1796458023901.jpg"
-              alt="Studio worktable with pigment jars, brushes, and open sketchbook"
-              title="Studio Workbench"
+              src="/images/20230917_152554_portrait.jpg"
+              alt={`${ARTIST_PROFILE.artistName}, the artist`}
+              title="Artist Portrait"
               priority
               className="w-full h-full"
               sizes="(max-width: 1024px) 100vw, 60vw"
             />
           </div>
           <p className="text-[11px] uppercase tracking-wider text-[#7A7A76] -mt-5">
-            Fig. 01 — Studio materials and workbench.
+            Fig. 01 — The artist, {ARTIST_PROFILE.artistName}.
           </p>
 
           <blockquote className="py-6 border-t border-b border-[#2A2A28] text-2xl font-light uppercase tracking-wide text-[#F5F5F3] leading-snug">
@@ -60,7 +60,7 @@ export default function AboutPage() {
         </div>
 
         {/* Margin Notes & Studio Specifications */}
-        <aside className="lg:col-span-5 space-y-8 lg:sticky lg:top-20">
+        <aside className="lg:col-span-5 space-y-8">
           <div className="border border-[#2A2A28] bg-[#141413] p-8 space-y-6">
             <h2 className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#8E8E8A]">
               Studio &amp; Material Notes
@@ -76,6 +76,21 @@ export default function AboutPage() {
               ))}
             </dl>
           </div>
+
+          <figure className="border border-[#2A2A28] bg-[#141413]">
+            <div className="aspect-[4/3]">
+              <GalleryImage
+                src="/images/studio_artist_process_1796458023901.jpg"
+                alt="Studio worktable with pigment jars, brushes, and open sketchbook"
+                title="Studio Workbench"
+                className="w-full h-full"
+                sizes="(max-width: 1024px) 100vw, 40vw"
+              />
+            </div>
+            <figcaption className="border-t border-[#2A2A28] px-4 py-3 text-[10px] uppercase tracking-[0.14em] text-[#7A7A76]">
+              Studio materials and workbench
+            </figcaption>
+          </figure>
 
           <div className="border border-[#2A2A28] bg-[#181816] p-8 space-y-4">
             <h2 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3]">
