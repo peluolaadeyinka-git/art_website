@@ -10,6 +10,23 @@ export const metadata: Metadata = {
   description: `Artist biography, creative journey, studio materials, and recognition for ${ARTIST_PROFILE.artistName}.`,
 };
 
+const MENTORED_ARTISTS: { name: string; practice: string | null; url: string | null }[] = [
+  {
+    name: 'Tope Fatunbi',
+    practice: 'TOPFAT ART',
+    url: 'https://1-54.com/new-york/artist-list/tope-fatunmbi',
+  },
+  {
+    name: 'Eyitayo Alagbe',
+    practice: 'JAYMAN ART',
+    url: 'https://www.instagram.com/eyitayo_alagbe/',
+  },
+  { name: 'Folusho Akinwusi', practice: null, url: null },
+  { name: 'Taiwo Adegoke', practice: null, url: null },
+  { name: 'Rilwan Lawal', practice: null, url: null },
+  { name: 'Ola Nurudeen', practice: null, url: null },
+];
+
 export default function AboutPage() {
   return (
     <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-14 md:py-20 space-y-20">
@@ -205,6 +222,42 @@ export default function AboutPage() {
           mentored apprentices who have gone on to become practising artists,
           contributing to the wider development of the visual arts.
         </p>
+
+        <div className="divide-y divide-[#2A2A28] border-t border-b border-[#2A2A28]">
+          {MENTORED_ARTISTS.map((artist) => {
+            const content = (
+              <>
+                <span className="text-lg font-light uppercase tracking-wide text-[#F5F5F3] group-hover:text-white transition-colors">
+                  {artist.name}
+                </span>
+                {artist.practice && (
+                  <span className="text-[11px] uppercase tracking-[0.14em] text-[#8E8E8A]">
+                    {artist.practice}
+                  </span>
+                )}
+              </>
+            );
+
+            return artist.url ? (
+              <a
+                key={artist.name}
+                href={artist.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-4 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 hover:text-white transition-colors group"
+              >
+                {content}
+              </a>
+            ) : (
+              <div
+                key={artist.name}
+                className="py-4 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1"
+              >
+                {content}
+              </div>
+            );
+          })}
+        </div>
       </section>
     </div>
   );
