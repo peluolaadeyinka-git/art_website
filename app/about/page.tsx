@@ -21,7 +21,11 @@ const MENTORED_ARTISTS: { name: string; practice: string | null; url: string | n
     practice: 'JAYMAN ART',
     url: 'https://www.instagram.com/eyitayo_alagbe/',
   },
-  { name: 'Folusho Akinwusi', practice: null, url: null },
+  {
+    name: 'Folusho Akinwusi',
+    practice: null,
+    url: 'https://www.instagram.com/neokreations/',
+  },
   { name: 'Taiwo Adegoke', practice: null, url: null },
   { name: 'Rilwan Lawal', practice: null, url: null },
   { name: 'Ola Nurudeen', practice: null, url: null },
