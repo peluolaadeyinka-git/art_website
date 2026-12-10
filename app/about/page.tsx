@@ -29,10 +29,10 @@ export default function AboutPage() {
       {/* Editorial Grid */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         <div className="lg:col-span-7 space-y-8">
-          <div className="aspect-[4/3] border border-[#2A2A28]">
+          <div className="aspect-square border border-[#2A2A28]">
             <GalleryImage
               src="/images/20230917_152554_portrait.jpg"
-              alt={`${ARTIST_PROFILE.artistName}, the artist`}
+              alt={`${ARTIST_PROFILE.artistName}, the artist, with his partner Peluola Adekemi Stella`}
               title="Artist Portrait"
               priority
               className="w-full h-full"
@@ -40,7 +40,7 @@ export default function AboutPage() {
             />
           </div>
           <p className="text-[11px] uppercase tracking-wider text-[#7A7A76] -mt-5">
-            Fig. 01 — The artist, {ARTIST_PROFILE.artistName}.
+            The artist, {ARTIST_PROFILE.artistName}, and his partner, Peluola Adekemi Stella.
           </p>
 
           <blockquote className="py-6 border-t border-b border-[#2A2A28] text-2xl font-light uppercase tracking-wide text-[#F5F5F3] leading-snug">
