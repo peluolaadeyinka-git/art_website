@@ -41,10 +41,10 @@ export default function AboutPage() {
       {/* Header */}
       <div className="border-b border-[#2A2A28] pb-8 space-y-4">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
-          Biography &amp; Studio Practice
+          Meet the Artist
         </p>
         <h1 className="text-4xl md:text-6xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
-          Meet {ARTIST_PROFILE.artistName}
+          {ARTIST_PROFILE.artistName}
         </h1>
         <p className="text-xs uppercase tracking-[0.1em] text-[#B8B8B3] max-w-2xl leading-relaxed">
           {ARTIST_PROFILE.disciplineLine} · {ARTIST_PROFILE.location}
