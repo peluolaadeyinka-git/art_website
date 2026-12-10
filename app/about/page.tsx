@@ -23,7 +23,7 @@ const MENTORED_ARTISTS: { name: string; practice: string | null; url: string | n
   },
   {
     name: 'Folusho Akinwusi',
-    practice: null,
+    practice: 'NeoKreations',
     url: 'https://www.instagram.com/neokreations/',
   },
   {
