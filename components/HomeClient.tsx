@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Plus, Check } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
 import { ARTWORKS, Artwork } from '@/data/artworks';
+import { MEDIUM_GROUPS, getWorksForMedium } from '@/data/mediums';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
@@ -56,6 +57,80 @@ function PreviewSlide({ work, sizes, priority = false, imgClassName }: PreviewSl
         />
       </motion.div>
     </AnimatePresence>
+  );
+}
+
+interface MediumCarouselCardProps {
+  label: string;
+  works: Artwork[];
+  startIndex: number;
+  sizes: string;
+}
+
+function MediumCarouselCard({
+  label,
+  works,
+  startIndex,
+  sizes,
+}: MediumCarouselCardProps) {
+  const [activeIndex, setActiveIndex] = useState(() =>
+    works.length > 0 ? startIndex % works.length : 0,
+  );
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (isPaused || works.length < 2) return;
+
+    // Stagger intervals so the cards do not all turn at once.
+    const id = window.setInterval(
+      () => setActiveIndex((current) => (current + 1) % works.length),
+      9000 + (startIndex % 5) * 700,
+    );
+
+    return () => window.clearInterval(id);
+  }, [isPaused, startIndex, works.length]);
+
+  const currentIndex = works.length > 0 ? activeIndex % works.length : 0;
+  const work = works[currentIndex];
+
+  if (!work) return null;
+
+  return (
+    <figure
+      className="group relative aspect-[4/5] overflow-hidden border border-[#2A2A28] bg-[#181816]"
+      aria-label={`${label} — studio work preview`}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <PreviewSlide
+        work={work}
+        sizes={sizes}
+        imgClassName="transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]"
+      />
+
+      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#0F0F0E] via-[#0F0F0E]/80 to-transparent px-4 pb-4 pt-14 sm:px-5 sm:pb-5">
+        <div className="flex items-end justify-between gap-3">
+          <figcaption className="text-base font-light uppercase tracking-[-0.01em] text-[#F5F5F3] sm:text-xl lg:text-2xl">
+            {label}
+          </figcaption>
+          <span className="shrink-0 pb-1 text-[9px] tabular-nums tracking-[0.14em] text-[#B8B8B3]">
+            {String(currentIndex + 1).padStart(2, '0')} /{' '}
+            {String(works.length).padStart(2, '0')}
+          </span>
+        </div>
+
+        <div className="mt-3 flex gap-1" aria-hidden="true">
+          {works.map((item, index) => (
+            <span
+              key={item.id}
+              className={`h-px flex-1 transition-colors duration-500 ${
+                index === currentIndex ? 'bg-[#F5F5F3]' : 'bg-[#4A4A46]'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </figure>
   );
 }
 
@@ -175,9 +250,7 @@ export function HomeClient() {
     }
   };
 
-  // Used in the curatorial collage below, which stays fixed.
-  const leftThumbWork = ARTWORKS[1];
-
+  // Hero carousel controls.
   const featuredWork = SHOWCASE_WORKS[featuredIndex] ?? ARTWORKS[2];
   const upcomingWork =
     SHOWCASE_WORKS[(featuredIndex + 1) % SHOWCASE_WORKS.length] ?? ARTWORKS[3];
@@ -371,9 +444,9 @@ export function HomeClient() {
 
       {/* SECTION 3: Asymmetric Curatorial Collage + Rotating Circular Stamp */}
       <section className="max-w-[1400px] mx-auto px-6 md:px-10 py-12 md:py-20">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* Left column: Circular rotating studio seal + small lower artwork */}
-          <div className="md:col-span-3 flex flex-row md:flex-col items-center justify-between gap-6 md:gap-48">
+          <div className="md:col-span-3 flex flex-row md:flex-col items-center justify-between gap-6 md:gap-16">
             <div className="w-28 h-28 animate-spin-slow" aria-hidden="true">
               <svg viewBox="0 0 120 120" className="w-full h-full">
                 <defs>
@@ -411,8 +484,8 @@ export function HomeClient() {
             </Link>
           </div>
 
-          {/* Center column: Curatorial copy + large vertical artwork */}
-          <div className="md:col-span-6 space-y-8">
+          {/* Center column: Curatorial copy */}
+          <div className="md:col-span-6">
             <div className="space-y-4">
               <h2 className="text-2xl sm:text-3xl lg:text-[2rem] font-light uppercase tracking-[-0.015em] text-[#F5F5F3] leading-snug">
                 A Practice Rooted in Experience
@@ -432,22 +505,6 @@ export function HomeClient() {
                 <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
               </Link>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setSelectedArtwork(leftThumbWork)}
-              className="group block w-full aspect-[4/5] border border-[#2A2A28] bg-[#181816] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
-              aria-label={`Inspect ${leftThumbWork.title}`}
-            >
-              <GalleryImage
-                src={leftThumbWork.image}
-                alt={leftThumbWork.imageAlt}
-                title={leftThumbWork.title}
-                className="w-full h-full"
-                imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-            </button>
           </div>
 
           {/* Right column: Floating detail frame */}
@@ -474,6 +531,54 @@ export function HomeClient() {
               <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
             </Link>
           </div>
+        </div>
+
+        {/* Mediums: each card rotates through works from the studio archive */}
+        <div className="mt-12 md:mt-16 space-y-10 md:space-y-14">
+          {MEDIUM_GROUPS.map((group, groupIndex) => (
+            <div key={group.id}>
+              <div className="flex items-end justify-between gap-4 border-b border-[#2A2A28] pb-3">
+                <h3 className="text-2xl sm:text-3xl font-light uppercase tracking-[-0.015em] text-[#F5F5F3] leading-snug">
+                  {group.title}
+                </h3>
+                <span className="shrink-0 pb-1 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#8E8E8A]">
+                  {String(group.items.length).padStart(2, '0')} Mediums
+                </span>
+              </div>
+
+              <div className="mt-4 sm:mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+                {group.items.map((medium, itemIndex) => (
+                  <MediumCarouselCard
+                    key={medium.id}
+                    label={medium.label}
+                    works={getWorksForMedium(medium)}
+                    startIndex={groupIndex * 4 + itemIndex}
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                  />
+                ))}
+
+                {group.id === 'sculptures' && (
+                  <Link
+                    href="/commissions"
+                    className="group relative aspect-[4/5] border border-[#2A2A28] bg-[#181816] p-4 sm:p-5 flex flex-col justify-between transition-colors hover:border-[#4A4A46] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  >
+                    <span className="text-[9px] tracking-[0.16em] uppercase text-[#8E8E8A]">
+                      Sculpture Studio
+                    </span>
+                    <span>
+                      <span className="block text-sm sm:text-xl lg:text-2xl font-light uppercase leading-snug tracking-[-0.01em] text-[#F5F5F3]">
+                        Commission a Sculpture
+                      </span>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#F5F5F3] underline underline-offset-4">
+                        Enquire
+                        <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
+                      </span>
+                    </span>
+                  </Link>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
