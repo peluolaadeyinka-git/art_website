@@ -1,4 +1,4 @@
-export type ArtworkCategory = 'Painting' | 'Works on Paper' | 'Editions';
+export type ArtworkCategory = 'Painting' | 'Sculpture' | 'Works on Paper' | 'Editions';
 
 export type ArtworkAvailability = 'Available' | 'Edition Available' | 'Reserved' | 'Archive';
 
