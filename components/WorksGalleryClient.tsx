@@ -3,9 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { ARTWORKS, Artwork } from '@/data/artworks';
 import { MEDIUM_GROUPS, MediumItem } from '@/data/mediums';
-import { GalleryImage } from '@/components/GalleryImage';
+import { ArtworkCard } from '@/components/ArtworkCard';
 import { ArtworkModal } from '@/components/ArtworkModal';
-import { ArrowUpRight } from 'lucide-react';
 
 type WorkGroup = 'all' | 'paintings' | 'sculptures';
 
@@ -193,58 +192,7 @@ export function WorksGalleryClient() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-14 items-start">
           {filteredArtworks.map((work) => (
-            <article key={work.id} className="group space-y-4">
-              <button
-                type="button"
-                onClick={() => setSelectedArtwork(work)}
-                className="relative block w-full text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
-              >
-                <div
-                  className={`w-full border border-[#2A2A28] bg-[#181816] overflow-hidden ${
-                    work.aspect === 'portrait' ? 'aspect-[3/4]' : 'aspect-[4/3]'
-                  }`}
-                >
-                  <GalleryImage
-                    src={work.image}
-                    alt={work.imageAlt}
-                    title={work.title}
-                    className="w-full h-full"
-                    imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                    objectPosition={work.objectPosition}
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  />
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-2.5 right-2.5 w-7 h-7 bg-[#0F0F0E]/85 border border-[#2E2E2B] text-[#F5F5F3] inline-flex items-center justify-center group-hover:bg-[#F5F5F3] group-hover:text-[#0F0F0E] transition-colors"
-                >
-                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </span>
-              </button>
-
-              <div className="space-y-1.5">
-                <p className="text-[10px] tracking-[0.14em] uppercase text-[#8E8E8A] tabular-nums">
-                  {work.catalogCode} · {work.category} · {work.availability}
-                </p>
-                <h2 className="text-xl font-light uppercase tracking-wide text-[#F5F5F3] group-hover:text-white transition-colors">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedArtwork(work)}
-                    className="text-left"
-                  >
-                    {work.title}
-                  </button>
-                </h2>
-                {work.medium && (
-                  <p className="text-xs text-[#B8B8B3] leading-relaxed">{work.medium}</p>
-                )}
-                {(work.dimensions || work.year) && (
-                  <p className="text-[11px] text-[#7A7A76] tabular-nums">
-                    {[work.dimensions, work.year].filter(Boolean).join(' · ')}
-                  </p>
-                )}
-              </div>
-            </article>
+            <ArtworkCard key={work.id} artwork={work} onOpen={setSelectedArtwork} />
           ))}
         </div>
       )}

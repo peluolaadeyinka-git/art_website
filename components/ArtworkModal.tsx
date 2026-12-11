@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, ShoppingBag } from 'lucide-react';
-import { Artwork } from '@/data/artworks';
+import { Artwork, getArtworkImages } from '@/data/artworks';
 import { GalleryImage } from '@/components/GalleryImage';
 import { useCart } from '@/components/CartProvider';
 
@@ -15,42 +15,74 @@ interface ArtworkModalProps {
 }
 
 export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkModalProps) {
+  const [imageIndex, setImageIndex] = useState(0);
   const [zoomedId, setZoomedId] = useState<string | null>(null);
   const { addItem } = useCart();
   const zoomed = Boolean(artwork && zoomedId === artwork.id);
+  const images = artwork ? getArtworkImages(artwork) : [];
+  const imageCount = images.length;
   const toggleZoom = () => {
     if (!artwork) return;
     setZoomedId((prev) => (prev === artwork.id ? null : artwork.id));
   };
 
   useEffect(() => {
+    setImageIndex(0);
+    setZoomedId(null);
+  }, [artwork?.id]);
+
+  useEffect(() => {
     if (!artwork) return;
     const currentIndex = artworks.findIndex((a) => a.id === artwork.id);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight' && artworks.length > 1) {
-        const next = artworks[(currentIndex + 1) % artworks.length];
-        if (next) onSelect(next);
+      if (e.key === 'ArrowRight') {
+        if (imageCount > 1) {
+          setImageIndex((current) => (current + 1) % imageCount);
+        } else if (artworks.length > 1) {
+          const next = artworks[(currentIndex + 1) % artworks.length];
+          if (next) onSelect(next);
+        }
       }
-      if (e.key === 'ArrowLeft' && artworks.length > 1) {
-        const prev = artworks[(currentIndex - 1 + artworks.length) % artworks.length];
-        if (prev) onSelect(prev);
+      if (e.key === 'ArrowLeft') {
+        if (imageCount > 1) {
+          setImageIndex((current) => (current - 1 + imageCount) % imageCount);
+        } else if (artworks.length > 1) {
+          const prev = artworks[(currentIndex - 1 + artworks.length) % artworks.length];
+          if (prev) onSelect(prev);
+        }
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [artwork, artworks, onClose, onSelect]);
+  }, [artwork, artworks, imageCount, onClose, onSelect]);
 
   if (!artwork) return null;
 
   const currentIndex = artworks.findIndex((a) => a.id === artwork.id);
+  const safeImageIndex = imageCount > 0 ? imageIndex % imageCount : 0;
+  const activeImage = images[safeImageIndex] ?? artwork.image;
+
+  const showPrevImage = () => {
+    if (imageCount < 2) return;
+    setZoomedId(null);
+    setImageIndex((current) => (current - 1 + imageCount) % imageCount);
+  };
+
+  const showNextImage = () => {
+    if (imageCount < 2) return;
+    setZoomedId(null);
+    setImageIndex((current) => (current + 1) % imageCount);
+  };
 
   const handlePrev = () => {
+    setImageIndex(0);
     const prev = artworks[(currentIndex - 1 + artworks.length) % artworks.length];
     if (prev) onSelect(prev);
   };
 
   const handleNext = () => {
+    setImageIndex(0);
     const next = artworks[(currentIndex + 1) % artworks.length];
     if (next) onSelect(next);
   };
@@ -91,8 +123,13 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
             }`}
           >
             <GalleryImage
-              src={artwork.image}
-              alt={artwork.imageAlt}
+              key={activeImage}
+              src={activeImage}
+              alt={
+                imageCount > 1
+                  ? `${artwork.imageAlt} — image ${safeImageIndex + 1} of ${imageCount}`
+                  : artwork.imageAlt
+              }
               title={artwork.title}
               className="w-full h-full min-h-[280px] md:min-h-[420px] bg-transparent"
               imgClassName="object-contain"
@@ -100,6 +137,33 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
               objectPosition={artwork.objectPosition}
             />
           </div>
+
+          {imageCount > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={showPrevImage}
+                aria-label="Previous image"
+                className="absolute left-3 top-1/2 z-10 min-h-[44px] min-w-[44px] -translate-y-1/2 inline-flex items-center justify-center border border-[#2E2E2B] bg-[#0F0F0E]/90 text-[#F5F5F3] transition-colors hover:bg-[#F5F5F3] hover:text-[#0F0F0E]"
+              >
+                <ChevronLeft className="w-5 h-5" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={showNextImage}
+                aria-label="Next image"
+                className="absolute right-3 top-1/2 z-10 min-h-[44px] min-w-[44px] -translate-y-1/2 inline-flex items-center justify-center border border-[#2E2E2B] bg-[#0F0F0E]/90 text-[#F5F5F3] transition-colors hover:bg-[#F5F5F3] hover:text-[#0F0F0E]"
+              >
+                <ChevronRight className="w-5 h-5" strokeWidth={1.5} />
+              </button>
+              <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-2 border border-[#2E2E2B] bg-[#0F0F0E]/90 px-2.5 py-1.5 text-[10px] uppercase tracking-[0.14em] text-[#F5F5F3] tabular-nums">
+                <span>Image</span>
+                <span>
+                  {safeImageIndex + 1} / {imageCount}
+                </span>
+              </div>
+            </>
+          )}
 
           <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between pointer-events-none">
             <div className="pointer-events-auto flex items-center gap-1 bg-[#0F0F0E]/95 border border-[#2E2E2B] p-1">
@@ -112,7 +176,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
                 <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
               </button>
               <span className="px-2 text-xs text-[#8E8E8A] tabular-nums">
-                {currentIndex + 1} / {artworks.length}
+                Work {currentIndex + 1} / {artworks.length}
               </span>
               <button
                 type="button"

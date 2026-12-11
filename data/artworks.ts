@@ -20,6 +20,7 @@ export interface Artwork {
   shippingNote: string;
   description: string;
   image: string;
+  images?: string[];
   imageAlt: string;
   objectPosition?: string;
   aspect: 'landscape' | 'portrait';
@@ -142,4 +143,68 @@ export const ARTWORKS: Artwork[] = [
     objectPosition: 'center center',
     aspect: 'portrait',
   },
+  {
+    id: 'citadel-of-knowledge',
+    catalogCode: 'KA-06',
+    title: 'Citadel of Knowledge',
+    category: 'Sculpture',
+    medium: 'Stone Carving',
+    dimensions: '',
+    year: '',
+    availability: 'Archive',
+    forSale: false,
+    isUniqueOriginal: true,
+    priceUsd: null,
+    priceDisplayNote: 'Enquire with the studio',
+    editionInfo: '',
+    framingNote: '',
+    shippingNote: '',
+    description:
+      'Sculpture by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
+    image: '/images/img_378976441999388.jpg',
+    images: [
+      '/images/img_378976441999388.jpg',
+      '/images/IMG_20200229_142448.jpg',
+      '/images/img_378975951852305.jpg',
+    ],
+    imageAlt: 'Citadel of Knowledge, stone carving sculpture by Peluola Akinkunmi Paul',
+    aspect: 'portrait',
+  },
+  {
+    id: 'woman-torso',
+    catalogCode: 'KA-07',
+    title: 'Woman Torso',
+    category: 'Sculpture',
+    medium: 'Stone Carving',
+    dimensions: '',
+    year: '',
+    availability: 'Archive',
+    forSale: false,
+    isUniqueOriginal: true,
+    priceUsd: null,
+    priceDisplayNote: 'Enquire with the studio',
+    editionInfo: '',
+    framingNote: '',
+    shippingNote: '',
+    description:
+      'Sculpture by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
+    image: '/images/IMG_20200229_143652_2.jpg',
+    images: [
+      '/images/IMG_20200229_143652_2.jpg',
+      '/images/IMG_20200229_143638_2.jpg',
+      '/images/IMG_20200229_143624_2.jpg',
+    ],
+    imageAlt: 'Woman Torso, stone carving sculpture by Peluola Akinkunmi Paul',
+    aspect: 'portrait',
+  },
 ];
+
+/**
+ * Ordered gallery images for a work. Sculptures use several photographs to
+ * show the piece in the round; other works fall back to their single image.
+ */
+export function getArtworkImages(artwork: Artwork): string[] {
+  const gallery = (artwork.images ?? []).filter(Boolean);
+  if (gallery.length > 0) return gallery;
+  return artwork.image ? [artwork.image] : [];
+}

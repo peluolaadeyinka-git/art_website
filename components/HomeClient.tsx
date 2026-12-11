@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Plus, Check } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
-import { ARTWORKS, Artwork } from '@/data/artworks';
+import { ARTWORKS, Artwork, getArtworkImages } from '@/data/artworks';
 import { MEDIUM_GROUPS, getWorksForMedium } from '@/data/mediums';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
@@ -26,16 +26,17 @@ const RIBBON_LOOPS = 6;
 
 interface PreviewSlideProps {
   work: Artwork;
+  src?: string;
   sizes: string;
   priority?: boolean;
   imgClassName?: string;
 }
 
-function PreviewSlide({ work, sizes, priority = false, imgClassName }: PreviewSlideProps) {
+function PreviewSlide({ work, src, sizes, priority = false, imgClassName }: PreviewSlideProps) {
   return (
     <AnimatePresence initial={false}>
       <motion.div
-        key={work.id}
+        key={src ?? work.id}
         className="absolute inset-0"
         initial={{ x: '-100%' }}
         animate={{ x: 0 }}
@@ -46,7 +47,7 @@ function PreviewSlide({ work, sizes, priority = false, imgClassName }: PreviewSl
         }}
       >
         <GalleryImage
-          src={work.image}
+          src={src ?? work.image}
           alt={work.imageAlt}
           title={work.title}
           priority={priority}
@@ -73,27 +74,37 @@ function MediumCarouselCard({
   startIndex,
   sizes,
 }: MediumCarouselCardProps) {
+  // Sculptures have several photographs showing the work in the round, so the
+  // card moves through every image of every work in the order catalogued.
+  const slides = works.flatMap((work) =>
+    getArtworkImages(work).map((src, imageIndex) => ({
+      key: `${work.id}-${imageIndex}`,
+      work,
+      src,
+    })),
+  );
+
   const [activeIndex, setActiveIndex] = useState(() =>
-    works.length > 0 ? startIndex % works.length : 0,
+    slides.length > 0 ? startIndex % slides.length : 0,
   );
   const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    if (isPaused || works.length < 2) return;
+    if (isPaused || slides.length < 2) return;
 
     // Stagger intervals so the cards do not all turn at once.
     const id = window.setInterval(
-      () => setActiveIndex((current) => (current + 1) % works.length),
+      () => setActiveIndex((current) => (current + 1) % slides.length),
       9000 + (startIndex % 5) * 700,
     );
 
     return () => window.clearInterval(id);
-  }, [isPaused, startIndex, works.length]);
+  }, [isPaused, startIndex, slides.length]);
 
-  const currentIndex = works.length > 0 ? activeIndex % works.length : 0;
-  const work = works[currentIndex];
+  const currentIndex = slides.length > 0 ? activeIndex % slides.length : 0;
+  const slide = slides[currentIndex];
 
-  if (!work) return null;
+  if (!slide) return null;
 
   return (
     <figure
@@ -103,7 +114,8 @@ function MediumCarouselCard({
       onMouseLeave={() => setIsPaused(false)}
     >
       <PreviewSlide
-        work={work}
+        work={slide.work}
+        src={slide.src}
         sizes={sizes}
         imgClassName="transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]"
       />
@@ -115,14 +127,14 @@ function MediumCarouselCard({
           </figcaption>
           <span className="shrink-0 pb-1 text-[9px] tabular-nums tracking-[0.14em] text-[#B8B8B3]">
             {String(currentIndex + 1).padStart(2, '0')} /{' '}
-            {String(works.length).padStart(2, '0')}
+            {String(slides.length).padStart(2, '0')}
           </span>
         </div>
 
         <div className="mt-3 flex gap-1" aria-hidden="true">
-          {works.map((item, index) => (
+          {slides.map((item, index) => (
             <span
-              key={item.id}
+              key={item.key}
               className={`h-px flex-1 transition-colors duration-500 ${
                 index === currentIndex ? 'bg-[#F5F5F3]' : 'bg-[#4A4A46]'
               }`}
