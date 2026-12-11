@@ -291,7 +291,7 @@ export function HomeClient() {
 
             {/* Top-right statement + 2 small portrait cards */}
             <div className="md:col-span-4 z-20 flex flex-col justify-between space-y-10 md:self-start md:pt-2">
-              <p className="text-[10px] sm:text-[11px] leading-[1.65] tracking-[0.06em] uppercase text-[#D4D4D0] max-w-xs">
+              <p className="text-[10px] sm:text-[11px] leading-[1.65] tracking-[0.06em] uppercase text-[#D4D4D0] max-w-md md:max-w-xs">
                 {ARTIST_PROFILE.studioWordmark.toUpperCase()} —{' '}
                 {ARTIST_PROFILE.artistName}. {ARTIST_PROFILE.disciplineLine}.{' '}
                 {ARTIST_PROFILE.heroSubtitle}
@@ -350,11 +350,15 @@ export function HomeClient() {
 
       {/* SECTION 2: Staggered Two-Tone Typographic Statement */}
       <section className="max-w-[1400px] mx-auto px-6 md:px-10 py-14 md:py-24">
-        <div className="space-y-1.5 text-lg sm:text-4xl lg:text-[2.75rem] font-light uppercase leading-[1.2] sm:leading-[1.15] tracking-[-0.015em]">
+        <div className="space-y-1.5 text-[17px] sm:text-4xl lg:text-[2.75rem] font-light uppercase leading-[1.2] sm:leading-[1.15] tracking-[-0.015em]">
           <p className="text-[#F5F5F3]">AN EVOLVING ARTISTIC PRACTICE</p>
           <p className="text-[#686865] sm:pl-[6%]">THROUGH PAINTING AND SCULPTURE</p>
           <p className="text-[#F5F5F3] sm:pl-[16%]">PELUOLA AKINKUNMI PAUL</p>
-          <p className="text-[#686865] sm:pl-[30%]">EXPLORES FORM, MATERIAL AND COLOUR</p>
+          <p className="text-[#686865] sm:pl-[30%]">
+            EXPLORES FORM,
+            <br className="sm:hidden" />
+            {' '}MATERIAL AND COLOUR
+          </p>
           <p className="text-[#F5F5F3] sm:pl-[12%]">ACROSS AFRICAN AND</p>
           <p className="text-[#686865] sm:pl-[42%]">UNIVERSAL CONCEPTS</p>
         </div>
