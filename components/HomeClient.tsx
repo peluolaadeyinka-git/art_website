@@ -297,12 +297,12 @@ export function HomeClient() {
                 {ARTIST_PROFILE.heroSubtitle}
               </p>
 
-              <div className="flex items-center gap-4 pt-2 md:pt-6">
+              <div className="grid grid-cols-2 gap-4 pt-2 sm:flex sm:items-center sm:gap-4 sm:pt-2 md:pt-6">
                 <button
                   type="button"
                   onClick={() => setSelectedArtwork(previousWork)}
                   aria-label={`Inspect ${previousWork.title}`}
-                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  className="group relative w-full sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
                 >
                   <PreviewSlide
                     work={previousWork}
@@ -321,7 +321,7 @@ export function HomeClient() {
                   type="button"
                   onClick={() => setSelectedArtwork(earlierWork)}
                   aria-label={`Inspect ${earlierWork.title}`}
-                  className="group relative w-32 sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  className="group relative w-full sm:w-36 aspect-[2/3] border border-[#2A2A28] bg-[#181816] text-left overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
                 >
                   <PreviewSlide
                     work={earlierWork}
@@ -350,13 +350,13 @@ export function HomeClient() {
 
       {/* SECTION 2: Staggered Two-Tone Typographic Statement */}
       <section className="max-w-[1400px] mx-auto px-6 md:px-10 py-14 md:py-24">
-        <div className="space-y-1.5 text-2xl sm:text-4xl lg:text-[2.75rem] font-light uppercase leading-[1.15] tracking-[-0.015em]">
+        <div className="space-y-1.5 text-lg sm:text-4xl lg:text-[2.75rem] font-light uppercase leading-[1.2] sm:leading-[1.15] tracking-[-0.015em]">
           <p className="text-[#F5F5F3]">AN EVOLVING ARTISTIC PRACTICE</p>
-          <p className="text-[#686865] pl-[5%] sm:pl-[6%]">THROUGH PAINTING AND SCULPTURE</p>
-          <p className="text-[#F5F5F3] pl-[12%] sm:pl-[16%]">PELUOLA AKINKUNMI PAUL</p>
-          <p className="text-[#686865] pl-[22%] sm:pl-[30%]">EXPLORES FORM, MATERIAL AND COLOUR</p>
-          <p className="text-[#F5F5F3] pl-[8%] sm:pl-[12%]">ACROSS AFRICAN AND</p>
-          <p className="text-[#686865] pl-[28%] sm:pl-[42%]">UNIVERSAL CONCEPTS</p>
+          <p className="text-[#686865] sm:pl-[6%]">THROUGH PAINTING AND SCULPTURE</p>
+          <p className="text-[#F5F5F3] sm:pl-[16%]">PELUOLA AKINKUNMI PAUL</p>
+          <p className="text-[#686865] sm:pl-[30%]">EXPLORES FORM, MATERIAL AND COLOUR</p>
+          <p className="text-[#F5F5F3] sm:pl-[12%]">ACROSS AFRICAN AND</p>
+          <p className="text-[#686865] sm:pl-[42%]">UNIVERSAL CONCEPTS</p>
         </div>
         <p className="mt-10 max-w-2xl text-[10px] sm:text-[11px] leading-[1.65] tracking-[0.06em] uppercase text-[#B8B8B3]">
           His practice encompasses a diverse range of mediums and techniques,
@@ -368,7 +368,7 @@ export function HomeClient() {
       <section className="max-w-[1400px] mx-auto px-6 md:px-10 py-12 md:py-20">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           {/* Left column: Circular rotating studio seal + small lower artwork */}
-          <div className="md:col-span-3 flex flex-col justify-between items-start md:items-center gap-16 md:gap-48">
+          <div className="md:col-span-3 flex flex-row md:flex-col items-center justify-between gap-6 md:gap-48">
             <div className="w-28 h-28 animate-spin-slow" aria-hidden="true">
               <svg viewBox="0 0 120 120" className="w-full h-full">
                 <defs>
