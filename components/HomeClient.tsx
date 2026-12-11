@@ -446,7 +446,7 @@ export function HomeClient() {
       <section className="max-w-[1400px] mx-auto px-6 md:px-10 py-12 md:py-20">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* Left column: Circular rotating studio seal + small lower artwork */}
-          <div className="md:col-span-3 flex flex-row md:flex-col items-center justify-between gap-6 md:gap-16">
+          <div className="order-1 md:col-span-3 flex flex-row md:flex-col items-center justify-between gap-6 md:gap-16">
             <div className="w-28 h-28 animate-spin-slow" aria-hidden="true">
               <svg viewBox="0 0 120 120" className="w-full h-full">
                 <defs>
@@ -485,7 +485,7 @@ export function HomeClient() {
           </div>
 
           {/* Center column: Curatorial copy */}
-          <div className="md:col-span-6">
+          <div className="order-2 md:col-span-6">
             <div className="space-y-4">
               <h2 className="text-2xl sm:text-3xl lg:text-[2rem] font-light uppercase tracking-[-0.015em] text-[#F5F5F3] leading-snug">
                 A Practice Rooted in Experience
@@ -508,7 +508,7 @@ export function HomeClient() {
           </div>
 
           {/* Right column: Floating detail frame */}
-          <div className="md:col-span-3 flex flex-col items-end gap-3">
+          <div className="order-4 md:order-3 md:col-span-3 flex flex-col items-end gap-3">
             <Link
               href="/commissions"
               className="group relative w-44 h-32 border border-[#2A2A28] bg-[#181816] block"
@@ -531,54 +531,54 @@ export function HomeClient() {
               <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
             </Link>
           </div>
-        </div>
 
-        {/* Mediums: each card rotates through works from the studio archive */}
-        <div className="mt-12 md:mt-16 space-y-10 md:space-y-14">
-          {MEDIUM_GROUPS.map((group, groupIndex) => (
-            <div key={group.id}>
-              <div className="flex items-end justify-between gap-4 border-b border-[#2A2A28] pb-3">
-                <h3 className="text-2xl sm:text-3xl font-light uppercase tracking-[-0.015em] text-[#F5F5F3] leading-snug">
-                  {group.title}
-                </h3>
-                <span className="shrink-0 pb-1 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#8E8E8A]">
-                  {String(group.items.length).padStart(2, '0')} Mediums
-                </span>
-              </div>
+          {/* Mediums: each card rotates through works from the studio archive */}
+          <div className="order-3 md:order-4 md:col-span-12 mt-4 md:mt-8 space-y-10 md:space-y-14">
+            {MEDIUM_GROUPS.map((group, groupIndex) => (
+              <div key={group.id}>
+                <div className="flex items-end justify-between gap-4 border-b border-[#2A2A28] pb-3">
+                  <h3 className="text-2xl sm:text-3xl font-light uppercase tracking-[-0.015em] text-[#F5F5F3] leading-snug">
+                    {group.title}
+                  </h3>
+                  <span className="shrink-0 pb-1 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#8E8E8A]">
+                    {String(group.items.length).padStart(2, '0')} Mediums
+                  </span>
+                </div>
 
-              <div className="mt-4 sm:mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
-                {group.items.map((medium, itemIndex) => (
-                  <MediumCarouselCard
-                    key={medium.id}
-                    label={medium.label}
-                    works={getWorksForMedium(medium)}
-                    startIndex={groupIndex * 4 + itemIndex}
-                    sizes="(max-width: 768px) 50vw, 25vw"
-                  />
-                ))}
+                <div className="mt-4 sm:mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+                  {group.items.map((medium, itemIndex) => (
+                    <MediumCarouselCard
+                      key={medium.id}
+                      label={medium.label}
+                      works={getWorksForMedium(medium)}
+                      startIndex={groupIndex * 4 + itemIndex}
+                      sizes="(max-width: 768px) 50vw, 25vw"
+                    />
+                  ))}
 
-                {group.id === 'sculptures' && (
-                  <Link
-                    href="/commissions"
-                    className="group relative aspect-[4/5] border border-[#2A2A28] bg-[#181816] p-4 sm:p-5 flex flex-col justify-between transition-colors hover:border-[#4A4A46] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
-                  >
-                    <span className="text-[9px] tracking-[0.16em] uppercase text-[#8E8E8A]">
-                      Sculpture Studio
-                    </span>
-                    <span>
-                      <span className="block text-sm sm:text-xl lg:text-2xl font-light uppercase leading-snug tracking-[-0.01em] text-[#F5F5F3]">
-                        Commission a Sculpture
+                  {group.id === 'sculptures' && (
+                    <Link
+                      href="/commissions"
+                      className="group relative aspect-[4/5] border border-[#2A2A28] bg-[#181816] p-4 sm:p-5 flex flex-col justify-between transition-colors hover:border-[#4A4A46] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                    >
+                      <span className="text-[9px] tracking-[0.16em] uppercase text-[#8E8E8A]">
+                        Sculpture Studio
                       </span>
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#F5F5F3] underline underline-offset-4">
-                        Enquire
-                        <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
+                      <span>
+                        <span className="block text-sm sm:text-xl lg:text-2xl font-light uppercase leading-snug tracking-[-0.01em] text-[#F5F5F3]">
+                          Commission a Sculpture
+                        </span>
+                        <span className="mt-4 inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#F5F5F3] underline underline-offset-4">
+                          Enquire
+                          <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
+                        </span>
                       </span>
-                    </span>
-                  </Link>
-                )}
+                    </Link>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
