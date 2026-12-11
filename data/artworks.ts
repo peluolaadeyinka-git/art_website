@@ -197,6 +197,28 @@ export const ARTWORKS: Artwork[] = [
     imageAlt: 'Woman Torso, stone carving sculpture by Peluola Akinkunmi Paul',
     aspect: 'portrait',
   },
+  {
+    id: 'studio-sculpture-01',
+    catalogCode: 'KA-08',
+    title: 'Studio Sculpture I',
+    category: 'Sculpture',
+    medium: 'Terracotta',
+    dimensions: '',
+    year: '',
+    availability: 'Archive',
+    forSale: false,
+    isUniqueOriginal: true,
+    priceUsd: null,
+    priceDisplayNote: 'Enquire with the studio',
+    editionInfo: '',
+    framingNote: '',
+    shippingNote: '',
+    description:
+      'Sculpture by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
+    image: '/images/sculpture-white-background.jpg',
+    imageAlt: 'Terracotta sculpture by Peluola Akinkunmi Paul on a white background',
+    aspect: 'portrait',
+  },
 ];
 
 /**
