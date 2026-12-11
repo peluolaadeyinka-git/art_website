@@ -250,7 +250,7 @@ export function HomeClient() {
                 {ARTIST_PROFILE.heroBrand}
               </h1>
               {/* Left flanking small portrait card */}
-              <div className="mt-10 md:mt-20 flex md:justify-end md:pr-6">
+              <div className="mt-8 md:mt-20 flex items-center justify-between gap-2 sm:justify-start sm:gap-4 md:justify-end md:pr-6">
                 <button
                   type="button"
                   onClick={() => setSelectedArtwork(upcomingWork)}
@@ -269,6 +269,11 @@ export function HomeClient() {
                     <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </span>
                 </button>
+
+                {/* On phones the second hero word sits beside the first artwork. */}
+                <p className="sm:hidden shrink-0 whitespace-nowrap text-[clamp(1.75rem,9.5vw,2.85rem)] font-light uppercase tracking-[-0.025em] leading-[0.88] text-[#F5F5F3]">
+                  {ARTIST_PROFILE.heroName}
+                </p>
               </div>
             </div>
 
@@ -340,7 +345,7 @@ export function HomeClient() {
           </div>
 
           {/* Bottom-right oversized overlapping word */}
-          <div className="mt-4 md:-mt-10 relative z-20 flex justify-end pointer-events-none">
+          <div className="hidden sm:flex mt-4 md:-mt-10 relative z-20 justify-end pointer-events-none">
             <p className="text-[clamp(2.85rem,7.2vw,6.25rem)] font-light uppercase tracking-[-0.025em] leading-[0.88] text-[#F5F5F3]">
               {ARTIST_PROFILE.heroName}
             </p>
