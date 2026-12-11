@@ -345,7 +345,7 @@ export function HomeClient() {
           </div>
 
           {/* Bottom-right oversized overlapping word */}
-          <div className="hidden sm:flex mt-4 md:-mt-10 relative z-20 justify-end pointer-events-none">
+          <div className="hidden sm:flex mt-4 relative z-20 justify-end pointer-events-none">
             <p className="text-[clamp(2.85rem,7.2vw,6.25rem)] font-light uppercase tracking-[-0.025em] leading-[0.88] text-[#F5F5F3]">
               {ARTIST_PROFILE.heroName}
             </p>
