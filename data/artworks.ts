@@ -288,10 +288,6 @@ export const ARTWORKS: Artwork[] = [
     description:
       'Sculpture by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
     image: '/images/braided-collar-bust-profile-white-bg.jpg',
-    images: [
-      '/images/braided-collar-bust-profile-white-bg.jpg',
-      '/images/braided-collar-bust-front-white-bg.jpg',
-    ],
     imageAlt:
       'OLURO HAIR DO, glass fibre braided collar bust by Peluola Akinkunmi Paul on a white background',
     aspect: 'portrait',
@@ -414,10 +410,10 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '',
     description:
       'Sculpture by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
-    image: '/images/carved-wood-torso-back-white-bg.jpg',
+    image: '/images/carved-wood-torso-front-white-bg.jpg',
     images: [
-      '/images/carved-wood-torso-back-white-bg.jpg',
       '/images/carved-wood-torso-front-white-bg.jpg',
+      '/images/carved-wood-torso-back-white-bg.jpg',
     ],
     imageAlt:
       'Carved wood torso sculpture by Peluola Akinkunmi Paul on a white background',
@@ -492,6 +488,10 @@ export const ARTWORKS: Artwork[] = [
     description:
       'Sculpture by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
     image: '/images/five-ceremonial-busts-relief-white-bg.jpg',
+    images: [
+      '/images/five-ceremonial-busts-relief-white-bg.jpg',
+      '/images/five-ceremonial-busts-living-room-wall.jpg',
+    ],
     imageAlt:
       'Five ceremonial busts relief sculpture by Peluola Akinkunmi Paul on a white background',
     aspect: 'landscape',
