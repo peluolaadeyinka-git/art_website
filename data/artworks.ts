@@ -682,7 +682,7 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '',
     description:
       'Studio photograph of a work by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
-    image: '/images/swans-in-turbulent-water-black-mount.jpg',
+    image: '/images/img_435268363521821.jpg',
     imageAlt: 'Studio work by Peluola Akinkunmi Paul',
     aspect: 'landscape',
   },
@@ -704,7 +704,7 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '',
     description:
       'Studio photograph of a work by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
-    image: '/images/crimson-gele-portrait-black-mount.jpg',
+    image: '/images/img_435267448241196.jpg',
     imageAlt: 'Studio work by Peluola Akinkunmi Paul',
     aspect: 'landscape',
   },
@@ -726,7 +726,7 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '',
     description:
       'Studio photograph of a work by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
-    image: '/images/ochre-village-street-black-mount.jpg',
+    image: '/images/img_435268815393435.jpg',
     imageAlt: 'Studio work by Peluola Akinkunmi Paul',
     aspect: 'landscape',
   },
@@ -748,7 +748,7 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '',
     description:
       'Studio photograph of a work by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
-    image: '/images/market-street-sunset-black-mount.jpg',
+    image: '/images/img_435268566379529.jpg',
     imageAlt: 'Studio work by Peluola Akinkunmi Paul',
     aspect: 'landscape',
   },
@@ -770,7 +770,7 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '',
     description:
       'Studio photograph of a work by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
-    image: '/images/market-produce-seller-black-mount.jpg',
+    image: '/images/img_435267907195467.jpg',
     imageAlt: 'Studio work by Peluola Akinkunmi Paul',
     aspect: 'portrait',
   },
@@ -792,7 +792,7 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '',
     description:
       'Studio photograph of a work by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
-    image: '/images/talking-drummers-duet-black-mount.jpg',
+    image: '/images/img_435267708186456.jpg',
     imageAlt: 'Studio work by Peluola Akinkunmi Paul',
     aspect: 'portrait',
   },
@@ -814,7 +814,7 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '',
     description:
       'Studio photograph of a work by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
-    image: '/images/musicians-vessel-bearers-black-mount.jpg',
+    image: '/images/img_435268122871769.jpg',
     imageAlt: 'Studio work by Peluola Akinkunmi Paul',
     aspect: 'portrait',
   },
@@ -836,7 +836,7 @@ export const ARTWORKS: Artwork[] = [
     shippingNote: '',
     description:
       'Studio photograph of a work by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
-    image: '/images/planting-farmers-watercolor-black-mount.jpg',
+    image: '/images/img_435269027696143.jpg',
     imageAlt: 'Studio work by Peluola Akinkunmi Paul',
     aspect: 'landscape',
   },
