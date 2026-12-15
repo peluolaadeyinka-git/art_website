@@ -161,7 +161,15 @@ export function CartDrawer() {
                       </p>
                       <div className="flex items-center justify-between pt-2">
                         <span className="text-sm font-medium text-[#F5F5F3] tabular-nums">
-                          ${((artwork.priceUsd ?? 0) * quantity).toLocaleString()}
+                          {(() => {
+                            if (currency === 'NGN' && typeof artwork.priceNgn === 'number') {
+                              return formatAmount(artwork.priceNgn * quantity, 'NGN');
+                            }
+                            if (typeof artwork.priceUsd === 'number') {
+                              return formatAmount(artwork.priceUsd * quantity, 'USD');
+                            }
+                            return 'Enquiry';
+                          })()}
                         </span>
 
                         <div className="flex items-center gap-2">
