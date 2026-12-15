@@ -170,7 +170,7 @@ export function ShopClient() {
             Collector Shop
           </h1>
           <p className="text-xs uppercase tracking-[0.06em] text-[#B8B8B3] max-w-xl leading-relaxed">
-            A curated selection of original works and editions. Availability and pricing are provided on enquiry.
+            A curated selection of original works and editions. Availability and pricing are shown for each work currently available in the shop.
           </p>
         </div>
       </div>
