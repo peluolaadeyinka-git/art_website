@@ -935,6 +935,28 @@ export const ARTWORKS: Artwork[] = [
       'Terracotta frogs, sculpture by Peluola Akinkunmi Paul on a white background',
     aspect: 'landscape',
   },
+  {
+    id: 'studio-work-16',
+    catalogCode: 'KA-39',
+    title: 'Studio Work XVI',
+    category: 'Painting',
+    medium: '',
+    dimensions: '',
+    year: '',
+    availability: 'Available',
+    forSale: true,
+    isUniqueOriginal: true,
+    priceUsd: null,
+    priceDisplayNote: 'Enquire with the studio',
+    editionInfo: '',
+    framingNote: '',
+    shippingNote: '',
+    description:
+      'Painting by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
+    image: '/images/Shop/img_114870910671334.jpg',
+    imageAlt: 'Painting by Peluola Akinkunmi Paul',
+    aspect: 'portrait',
+  },
 ];
 
 /**
