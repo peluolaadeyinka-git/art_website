@@ -154,7 +154,11 @@ export function ShopClient() {
                   key={cat}
                   type="button"
                   onClick={() => handleCategoryChange(cat)}
-                  className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+                  className={`px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    active
+                      ? 'bg-[#F5F5F3] text-[#0F0F0E]'
+                      : 'text-[#9A9A95] hover:text-[#F5F5F3]'
+                  }`}
                 >
                   {cat === 'All' ? 'All Available' : cat}
                 </button>
@@ -170,7 +174,11 @@ export function ShopClient() {
             <button
               type="button"
               onClick={() => handleFormatChange('All Formats')}
-              className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+              className={`px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                format === 'All Formats'
+                  ? 'bg-[#F5F5F3] text-[#0F0F0E]'
+                  : 'text-[#9A9A95] hover:text-[#F5F5F3]'
+              }`}
             >
               All Formats
             </button>
@@ -181,7 +189,11 @@ export function ShopClient() {
                   key={option}
                   type="button"
                   onClick={() => handleFormatChange(option)}
-                  className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+                  className={`px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    active
+                      ? 'bg-[#F5F5F3] text-[#0F0F0E]'
+                      : 'text-[#9A9A95] hover:text-[#F5F5F3]'
+                  }`}
                 >
                   {option}
                 </button>
@@ -197,7 +209,11 @@ export function ShopClient() {
             <button
               type="button"
               onClick={() => setMedium('All Mediums')}
-              className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+              className={`px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                medium === 'All Mediums'
+                  ? 'bg-[#F5F5F3] text-[#0F0F0E]'
+                  : 'text-[#9A9A95] hover:text-[#F5F5F3]'
+              }`}
             >
               All Mediums
             </button>
@@ -208,7 +224,11 @@ export function ShopClient() {
                   key={option}
                   type="button"
                   onClick={() => setMedium(option)}
-                  className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+                  className={`px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    active
+                      ? 'bg-[#F5F5F3] text-[#0F0F0E]'
+                      : 'text-[#9A9A95] hover:text-[#F5F5F3]'
+                  }`}
                 >
                   {option}
                 </button>
