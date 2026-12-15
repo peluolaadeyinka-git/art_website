@@ -945,7 +945,7 @@ export const ARTWORKS: Artwork[] = [
     medium: 'Acrylic',
     dimensions: 'W 19.5 x H 41 in',
     year: '2025',
-    availability: 'Sold',
+    availability: 'Available',
     forSale: true,
     isUniqueOriginal: true,
     priceUsd: 1000,
