@@ -394,9 +394,10 @@ export function ShopClient() {
                     <button
                       type="button"
                       disabled
-                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] border border-[#8A4A1E] bg-[#3A2416] text-[#C98245] text-[11px] uppercase tracking-[0.12em] font-medium cursor-not-allowed whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] border border-[#2E2E2B] bg-[#1C1C1A] text-[#6A6A65] text-[11px] uppercase tracking-[0.12em] font-medium cursor-not-allowed whitespace-nowrap shrink-0"
                     >
-                      Sold
+                      <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>Add to Bag</span>
                     </button>
                   ) : added && work.isUniqueOriginal ? (
                     <button
