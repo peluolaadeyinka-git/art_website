@@ -957,6 +957,11 @@ export const ARTWORKS: Artwork[] = [
     description:
       'Cultural Marriage celebrates the beauty and significance of traditional African marriage, expressed through rich African motifs, patterns and designs. The artwork reflects the cultural heritage, shared values and family bonds that make marriage an important part of African identity. It honours the union of two individuals and the coming together of families, traditions and generations.',
     image: '/images/Shop/img_114870910671334.jpg',
+    images: [
+      '/images/Shop/img_114870910671334.jpg',
+      '/images/Shop/painting_twin_figures_living_room_zoom_1797318800001.9ad18673.jpg',
+      '/images/Shop/img_175781994427526.jpg',
+    ],
     imageAlt: 'Cultural Marriage, acrylic painting by Peluola Akinkunmi Paul',
     aspect: 'portrait',
   },
