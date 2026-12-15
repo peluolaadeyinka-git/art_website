@@ -2,25 +2,123 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { ShoppingBag, Check } from 'lucide-react';
+import { ExternalLink, ShoppingBag, Check } from 'lucide-react';
 import { ARTWORKS, Artwork, ArtworkCategory } from '@/data/artworks';
 import { useCart } from '@/components/CartProvider';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
 type ShopCategory = 'All' | ArtworkCategory;
+type ShopFormat = 'All Formats' | string;
+type ShopMedium = 'All Mediums' | string;
+
+type ExternalPlatform = {
+  name: string;
+  description: string;
+  href: string;
+  logoSrc: string;
+  logoAlt: string;
+};
+
+const SHOP_CATEGORIES: ShopCategory[] = ['All', 'Painting', 'Works on Paper', 'Editions'];
+
+function getArtworkFormat(work: Artwork): string {
+  if (work.category === 'Sculpture') {
+    return /relief/i.test(`${work.title} ${work.description} ${work.medium}`)
+      ? 'Relief Sculpture'
+      : '3D Sculpture';
+  }
+  if (work.category === 'Works on Paper') return 'Works on Paper';
+  if (work.category === 'Editions') return 'Edition';
+  return 'Canvas';
+}
+
+function getArtworkMediumTags(work: Artwork): string[] {
+  return work.medium
+    .split(/\s*(?:\/|,|&|\band\b)\s*/i)
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+}
+
+const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
+  {
+    name: 'Artfinder',
+    description: 'Explore our collection',
+    href: 'https://www.artfinder.com/artist/kpeluola-art/',
+    logoSrc: '/images/platforms/artfinder.svg',
+    logoAlt: 'Artfinder logo',
+  },
+  {
+    name: 'ArtPal',
+    description: 'Explore our collection',
+    href: 'https://www.artpal.com/kpeluolaart',
+    logoSrc: '/images/platforms/artpal.svg',
+    logoAlt: 'ArtPal logo',
+  },
+];
 
 export function ShopClient() {
   const [category, setCategory] = useState<ShopCategory>('All');
+  const [format, setFormat] = useState<ShopFormat>('All Formats');
+  const [medium, setMedium] = useState<ShopMedium>('All Mediums');
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
   const { items, addItem, openCart, totalCount, isHydrated } = useCart();
 
   const availableWorks = useMemo(() => {
-    return ARTWORKS.filter(
-      (work) =>
-        work.forSale && (category === 'All' || work.category === category)
-    );
-  }, [category]);
+    return ARTWORKS.filter((work) => work.forSale);
+  }, []);
+
+  const formatOptions = useMemo(() => {
+    if (category === 'All') return [] as string[];
+    const seen = new Set<string>();
+    const options: string[] = [];
+    for (const work of availableWorks) {
+      if (work.category !== category) continue;
+      const value = getArtworkFormat(work);
+      if (!seen.has(value)) {
+        seen.add(value);
+        options.push(value);
+      }
+    }
+    return options;
+  }, [availableWorks, category]);
+
+  const mediumOptions = useMemo(() => {
+    if (category === 'All') return [] as string[];
+    const seen = new Set<string>();
+    const options: string[] = [];
+    for (const work of availableWorks) {
+      if (work.category !== category) continue;
+      if (format !== 'All Formats' && getArtworkFormat(work) !== format) continue;
+      for (const tag of getArtworkMediumTags(work)) {
+        if (!seen.has(tag)) {
+          seen.add(tag);
+          options.push(tag);
+        }
+      }
+    }
+    return options;
+  }, [availableWorks, category, format]);
+
+  const filteredWorks = useMemo(() => {
+    return availableWorks.filter((work) => {
+      if (category !== 'All' && work.category !== category) return false;
+      if (format !== 'All Formats' && getArtworkFormat(work) !== format) return false;
+      if (medium !== 'All Mediums' && !getArtworkMediumTags(work).includes(medium)) return false;
+      return true;
+    });
+  }, [availableWorks, category, format, medium]);
+
+  const handleCategoryChange = (next: ShopCategory) => {
+    setCategory(next);
+    setFormat('All Formats');
+    setMedium('All Mediums');
+  };
+
+  const handleFormatChange = (next: ShopFormat) => {
+    setFormat(next);
+    setMedium('All Mediums');
+  };
 
   const isInBag = (workId: string) => items.some((entry) => entry.artwork.id === workId);
 
@@ -42,29 +140,81 @@ export function ShopClient() {
       </div>
 
       {/* Filter & Bag Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div
-          role="group"
-          aria-label="Filter shop works by category"
-          className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#181816] border border-[#2A2A28]"
-        >
-          {(['All', 'Painting', 'Works on Paper', 'Editions'] as ShopCategory[]).map((cat) => {
-            const active = category === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors ${
-                  active
-                    ? 'bg-[#F5F5F3] text-[#0F0F0E]'
-                    : 'text-[#9A9A95] hover:text-[#F5F5F3]'
-                }`}
-              >
-                {cat === 'All' ? 'All Available' : cat}
-              </button>
-            );
-          })}
+      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+        <div className="space-y-3">
+          <div
+            role="group"
+            aria-label="Filter shop works by category"
+            className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#181816] border border-[#2A2A28]"
+          >
+            {SHOP_CATEGORIES.map((cat) => {
+              const active = category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => handleCategoryChange(cat)}
+                  className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+                >
+                  {cat === 'All' ? 'All Available' : cat}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter shop works by format"
+            className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#141413] border border-[#2A2A28]"
+          >
+            <button
+              type="button"
+              onClick={() => handleFormatChange('All Formats')}
+              className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+            >
+              All Formats
+            </button>
+            {formatOptions.map((option) => {
+              const active = format === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => handleFormatChange(option)}
+                  className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter shop works by medium"
+            className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#141413] border border-[#2A2A28]"
+          >
+            <button
+              type="button"
+              onClick={() => setMedium('All Mediums')}
+              className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+            >
+              All Mediums
+            </button>
+            {mediumOptions.map((option) => {
+              const active = medium === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setMedium(option)}
+                  className={px-3.5 py-2 text-[11px] uppercase tracking-[0.12em] font-medium whitespace-nowrap shrink-0 transition-colors }
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -93,7 +243,7 @@ export function ShopClient() {
       </div>
 
       {/* Product Grid */}
-      {availableWorks.length === 0 ? (
+      {filteredWorks.length === 0 ? (
         <div className="border border-[#2A2A28] bg-[#141413] p-10 md:p-14 text-center space-y-5">
           <p className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
             No works are currently listed for online acquisition.
@@ -119,7 +269,7 @@ export function ShopClient() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-14 items-start">
-          {availableWorks.map((work) => {
+          {filteredWorks.map((work) => {
             const added = isHydrated && isInBag(work.id);
             return (
               <article
@@ -211,9 +361,87 @@ export function ShopClient() {
         </div>
       )}
 
+      {/* External Marketplaces */}
+      <section
+        aria-labelledby="other-platforms-heading"
+        className="border-t border-[#2A2A28] pt-12 md:pt-14 space-y-8"
+      >
+        <div className="space-y-3 max-w-2xl">
+          <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
+            More Ways to Collect
+          </p>
+          <h2
+            id="other-platforms-heading"
+            className="text-2xl md:text-3xl font-light uppercase tracking-wide text-[#F5F5F3]"
+          >
+            Find Us on Other Platforms
+          </h2>
+          <p className="text-sm text-[#9A9A95] leading-relaxed">
+            Discover Kpeluola Art on selected external art marketplaces where
+            works are also presented.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+          {EXTERNAL_PLATFORMS.map((platform) => (
+            <a
+              key={platform.name}
+              href={platform.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${platform.name} - ${platform.description} (opens in a new tab)`}
+              className="group flex flex-col justify-between min-h-[180px] border border-[#2A2A28] bg-[#141413] p-6 md:p-7 transition-colors duration-200 hover:bg-[#181816] hover:border-[#3A3A37] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#F5F5F3]"
+            >
+              <div className="space-y-5">
+                <div className="h-10 md:h-12 flex items-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={platform.logoSrc}
+                    alt={platform.logoAlt}
+                    className="h-8 md:h-10 w-auto max-w-[180px] object-contain opacity-90 transition-opacity duration-200 group-hover:opacity-100"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
+                    External Marketplace
+                  </p>
+                  <h3 className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
+                    {platform.name}
+                  </h3>
+                  <p className="text-sm text-[#9A9A95] leading-relaxed">
+                    {platform.description}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-6 flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] font-medium text-[#F5F5F3]">
+                <span>Visit Profile</span>
+                <ExternalLink
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              </div>
+            </a>
+          ))}
+        </div>
+
+        <p className="text-[11px] text-[#7A7A76] leading-relaxed max-w-2xl">
+          Platform availability may vary. For direct studio enquiries,{' '}
+          <Link
+            href="/contact"
+            className="text-[#B8B8B3] underline underline-offset-4 decoration-[#3A3A37] hover:text-[#F5F5F3] hover:decoration-[#F5F5F3] transition-colors"
+          >
+            contact the studio
+          </Link>
+          .
+        </p>
+      </section>
+
       <ArtworkModal
         artwork={selectedArtwork}
-        artworks={availableWorks}
+        artworks={filteredWorks}
         onClose={() => setSelectedArtwork(null)}
         onSelect={(work) => setSelectedArtwork(work)}
       />

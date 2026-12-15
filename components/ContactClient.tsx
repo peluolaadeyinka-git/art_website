@@ -159,6 +159,16 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
             <p className="text-sm text-[#9A9A95] leading-relaxed">
               {ARTIST_PROFILE.contact.representation.galleryNote}
             </p>
+            <p className="text-sm text-[#9A9A95] leading-relaxed">
+              You can also visit the{' '}
+              <Link
+                href="/shop"
+                className="text-[#F5F5F3] underline underline-offset-4 decoration-[#3A3A37] hover:decoration-[#F5F5F3] transition-colors"
+              >
+                Shop
+              </Link>{' '}
+              page to discover other platforms where artworks are available.
+            </p>
           </div>
 
           {/* Social Media Channels */}
