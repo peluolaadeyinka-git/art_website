@@ -23,13 +23,23 @@ type ExternalPlatform = {
 
 const SHOP_CATEGORIES: ShopCategory[] = ['All', 'Paintings', 'Sculptures', 'Editions'];
 
+const CATEGORY_FORMAT_OPTIONS: Partial<Record<ShopCategory, string[]>> = {
+  Paintings: ['Canvas', 'Paper'],
+  Sculptures: ['Relief', '3D'],
+};
+
+const CATEGORY_MEDIUM_OPTIONS: Partial<Record<ShopCategory, string[]>> = {
+  Paintings: ['Oil', 'Acrylic', 'Watercolor', 'Tempera'],
+  Sculptures: ['Terracotta', 'Glass Fibre', 'Stone Carving'],
+};
+
 function getArtworkFormat(work: Artwork): string {
   if (work.category === 'Sculpture') {
     return /relief/i.test(`${work.title} ${work.description} ${work.medium}`)
-      ? 'Relief Sculpture'
-      : '3D Sculpture';
+      ? 'Relief'
+      : '3D';
   }
-  if (work.category === 'Works on Paper') return 'Works on Paper';
+  if (work.category === 'Works on Paper') return 'Paper';
   if (work.category === 'Editions') return 'Edition';
   return 'Canvas';
 }
@@ -39,6 +49,14 @@ function getArtworkMediumTags(work: Artwork): string[] {
     .split(/\s*(?:\/|,|&|\band\b)\s*/i)
     .map((tag) => tag.trim())
     .filter(Boolean);
+}
+
+function mediumMatches(option: string, tag: string) {
+  const a = option.trim().toLowerCase();
+  const b = tag.trim().toLowerCase();
+  if (a === b) return true;
+  if ((a === 'watercolour' || a === 'watercolor') && (b === 'watercolour' || b === 'watercolor')) return true;
+  return false;
 }
 
 const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
@@ -84,6 +102,8 @@ export function ShopClient() {
 
   const formatOptions = useMemo(() => {
     if (category === 'All') return [] as string[];
+    const configured = CATEGORY_FORMAT_OPTIONS[category];
+    if (configured) return configured.filter((option) => categoryScopedWorks.some((work) => getArtworkFormat(work) === option));
     const seen = new Set<string>();
     const options: string[] = [];
     for (const work of categoryScopedWorks) {
@@ -98,10 +118,18 @@ export function ShopClient() {
 
   const mediumOptions = useMemo(() => {
     if (category === 'All') return [] as string[];
+    const worksForMedium = categoryScopedWorks.filter(
+      (work) => format === 'All Formats' || getArtworkFormat(work) === format,
+    );
+    const configured = CATEGORY_MEDIUM_OPTIONS[category];
+    if (configured) {
+      return configured.filter((option) =>
+        worksForMedium.some((work) => getArtworkMediumTags(work).some((tag) => mediumMatches(option, tag))),
+      );
+    }
     const seen = new Set<string>();
     const options: string[] = [];
-    for (const work of categoryScopedWorks) {
-      if (format !== 'All Formats' && getArtworkFormat(work) !== format) continue;
+    for (const work of worksForMedium) {
       for (const tag of getArtworkMediumTags(work)) {
         if (!seen.has(tag)) {
           seen.add(tag);
@@ -116,7 +144,7 @@ export function ShopClient() {
     return availableWorks.filter((work) => {
       if (!matchesCategory(work, category)) return false;
       if (format !== 'All Formats' && getArtworkFormat(work) !== format) return false;
-      if (medium !== 'All Mediums' && !getArtworkMediumTags(work).includes(medium)) return false;
+      if (medium !== 'All Mediums' && !getArtworkMediumTags(work).some((tag) => mediumMatches(medium, tag))) return false;
       return true;
     });
   }, [availableWorks, category, format, medium]);
