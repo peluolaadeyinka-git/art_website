@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ExternalLink, ShoppingBag, Check } from 'lucide-react';
 import { ARTWORKS, Artwork, ArtworkCategory } from '@/data/artworks';
 import { useCart } from '@/components/CartProvider';
+import { useCurrency } from '@/components/CurrencyProvider';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
@@ -63,6 +64,7 @@ export function ShopClient() {
   const [medium, setMedium] = useState<ShopMedium>('All Mediums');
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
   const { items, addItem, openCart, totalCount, isHydrated } = useCart();
+  const { formatArtworkPrice } = useCurrency();
 
   const availableWorks = useMemo(() => {
     return ARTWORKS.filter((work) => work.forSale);
