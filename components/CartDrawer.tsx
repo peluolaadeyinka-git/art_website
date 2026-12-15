@@ -279,7 +279,21 @@ export function CartDrawer() {
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-[#9A9A95]">Subtotal</span>
                     <span className="font-medium text-[#F5F5F3] tabular-nums">
-                      ${subtotalUsd.toLocaleString()}
+                      {(() => {
+                        const hasMissingLocalPrice = items.some(({ artwork }) =>
+                          currency === 'NGN'
+                            ? typeof artwork.priceNgn !== 'number' && typeof artwork.priceUsd !== 'number'
+                            : typeof artwork.priceUsd !== 'number'
+                        );
+                        if (hasMissingLocalPrice) return 'Enquiry';
+                        const total = items.reduce((sum, { artwork, quantity }) => {
+                          if (currency === 'NGN' && typeof artwork.priceNgn === 'number') {
+                            return sum + artwork.priceNgn * quantity;
+                          }
+                          return sum + (artwork.priceUsd ?? 0) * quantity;
+                        }, 0);
+                        return formatAmount(total, currency);
+                      })()}
                     </span>
                   </div>
                   <button
