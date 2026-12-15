@@ -346,9 +346,7 @@ export function ShopClient() {
                 <div className="pt-2 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-2xl font-light text-[#F5F5F3] tabular-nums">
-                      {work.priceUsd !== null
-                        ? `$${work.priceUsd.toLocaleString()}`
-                        : 'Enquiry'}
+                      {formatPriceFromUsd(work.priceUsd)}
                     </p>
                     <p className="text-[10px] uppercase tracking-wider text-[#7A7A76]">
                       Enquire for availability

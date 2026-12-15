@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { X, Plus, Minus, Trash2, CheckCircle2 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
+import { useCurrency } from '@/components/CurrencyProvider';
 import { GalleryImage } from '@/components/GalleryImage';
 
 export function CartDrawer() {
@@ -16,6 +17,7 @@ export function CartDrawer() {
     clearCart,
     subtotalUsd,
   } = useCart();
+  const { formatPriceFromUsd } = useCurrency();
 
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');

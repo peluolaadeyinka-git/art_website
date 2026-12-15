@@ -6,6 +6,7 @@ import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, ShoppingBag } from 'luci
 import { Artwork, getArtworkImages } from '@/data/artworks';
 import { GalleryImage } from '@/components/GalleryImage';
 import { useCart } from '@/components/CartProvider';
+import { useCurrency } from '@/components/CurrencyProvider';
 
 interface ArtworkModalProps {
   artwork: Artwork | null;
@@ -18,6 +19,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
   const [imageIndex, setImageIndex] = useState(0);
   const [zoomedId, setZoomedId] = useState<string | null>(null);
   const { addItem } = useCart();
+  const { formatPriceFromUsd } = useCurrency();
   const zoomed = Boolean(artwork && zoomedId === artwork.id);
   const images = artwork ? getArtworkImages(artwork) : [];
   const imageCount = images.length;
@@ -271,9 +273,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
               </span>
               <div className="text-right">
                 <p className="text-2xl font-light text-[#F5F5F3] tabular-nums">
-                  {artwork.priceUsd !== null
-                    ? `$${artwork.priceUsd.toLocaleString()}`
-                    : 'Upon Enquiry'}
+                  {artwork.priceUsd === null ? 'Upon Enquiry' : formatPriceFromUsd(artwork.priceUsd)}
                 </p>
                 <p className="text-[11px] text-[#8E8E8A]">{artwork.priceDisplayNote}</p>
               </div>
