@@ -9,7 +9,7 @@ import { useCurrency } from '@/components/CurrencyProvider';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
-type ShopCategory = 'All' | ArtworkCategory;
+type ShopCategory = 'All' | 'Paintings' | 'Sculptures' | 'Editions';
 type ShopFormat = 'All Formats' | string;
 type ShopMedium = 'All Mediums' | string;
 
@@ -21,7 +21,7 @@ type ExternalPlatform = {
   logoAlt: string;
 };
 
-const SHOP_CATEGORIES: ShopCategory[] = ['All', 'Painting', 'Works on Paper', 'Editions'];
+const SHOP_CATEGORIES: ShopCategory[] = ['All', 'Paintings', 'Sculptures', 'Editions'];
 
 function getArtworkFormat(work: Artwork): string {
   if (work.category === 'Sculpture') {
@@ -70,12 +70,23 @@ export function ShopClient() {
     return ARTWORKS.filter((work) => work.forSale);
   }, []);
 
+  const matchesCategory = (work: Artwork, selected: ShopCategory) => {
+    if (selected === 'All') return true;
+    if (selected === 'Paintings') return work.category === 'Painting' || work.category === 'Works on Paper';
+    if (selected === 'Sculptures') return work.category === 'Sculpture';
+    if (selected === 'Editions') return work.category === 'Editions';
+    return work.category === selected;
+  };
+
+  const categoryScopedWorks = useMemo(() => {
+    return availableWorks.filter((work) => matchesCategory(work, category));
+  }, [availableWorks, category]);
+
   const formatOptions = useMemo(() => {
     if (category === 'All') return [] as string[];
     const seen = new Set<string>();
     const options: string[] = [];
-    for (const work of availableWorks) {
-      if (work.category !== category) continue;
+    for (const work of categoryScopedWorks) {
       const value = getArtworkFormat(work);
       if (!seen.has(value)) {
         seen.add(value);
@@ -83,14 +94,13 @@ export function ShopClient() {
       }
     }
     return options;
-  }, [availableWorks, category]);
+  }, [category, categoryScopedWorks]);
 
   const mediumOptions = useMemo(() => {
     if (category === 'All') return [] as string[];
     const seen = new Set<string>();
     const options: string[] = [];
-    for (const work of availableWorks) {
-      if (work.category !== category) continue;
+    for (const work of categoryScopedWorks) {
       if (format !== 'All Formats' && getArtworkFormat(work) !== format) continue;
       for (const tag of getArtworkMediumTags(work)) {
         if (!seen.has(tag)) {
@@ -100,11 +110,11 @@ export function ShopClient() {
       }
     }
     return options;
-  }, [availableWorks, category, format]);
+  }, [category, categoryScopedWorks, format]);
 
   const filteredWorks = useMemo(() => {
     return availableWorks.filter((work) => {
-      if (category !== 'All' && work.category !== category) return false;
+      if (!matchesCategory(work, category)) return false;
       if (format !== 'All Formats' && getArtworkFormat(work) !== format) return false;
       if (medium !== 'All Mediums' && !getArtworkMediumTags(work).includes(medium)) return false;
       return true;
@@ -142,8 +152,8 @@ export function ShopClient() {
       </div>
 
       {/* Filter & Bag Controls */}
-      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
-        <div className="space-y-3">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
           <div
             role="group"
             aria-label="Filter shop works by category"
@@ -168,6 +178,32 @@ export function ShopClient() {
             })}
           </div>
 
+          <div className="flex flex-wrap items-center gap-3 xl:justify-end">
+            <label htmlFor="shop-sort" className="sr-only">
+              Sort artworks
+            </label>
+            <select
+              id="shop-sort"
+              defaultValue="catalog"
+              className="bg-[#141413] border border-[#2E2E2B] px-3 py-2 text-[11px] uppercase tracking-[0.1em] text-[#F5F5F3] focus:outline-none focus:border-[#F5F5F3]"
+            >
+              <option value="catalog">Sort: Catalog Order</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={openCart}
+              className="inline-flex items-center gap-2 bg-[#F5F5F3] text-[#0F0F0E] px-4 py-2 text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-white transition-colors whitespace-nowrap shrink-0"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>
+                Collector Bag ({isHydrated ? totalCount : 0})
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-3">
           <div
             role="group"
             aria-label="Filter shop works by format"
@@ -237,30 +273,6 @@ export function ShopClient() {
               );
             })}
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="shop-sort" className="sr-only">
-            Sort artworks
-          </label>
-          <select
-            id="shop-sort"
-            defaultValue="catalog"
-            className="bg-[#141413] border border-[#2E2E2B] px-3 py-2 text-[11px] uppercase tracking-[0.1em] text-[#F5F5F3] focus:outline-none focus:border-[#F5F5F3]"
-          >
-            <option value="catalog">Sort: Catalog Order</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={openCart}
-            className="inline-flex items-center gap-2 bg-[#F5F5F3] text-[#0F0F0E] px-4 py-2 text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-white transition-colors whitespace-nowrap shrink-0"
-          >
-            <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>
-              Collector Bag ({isHydrated ? totalCount : 0})
-            </span>
-          </button>
         </div>
       </div>
 

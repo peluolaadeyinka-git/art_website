@@ -950,7 +950,7 @@ export const ARTWORKS: Artwork[] = [
     isUniqueOriginal: true,
     priceUsd: 1500,
     priceNgn: 1000000,
-    priceDisplayNote: 'International rate shown. Nigeria rate shown for viewers in Nigeria.',
+    priceDisplayNote: '',
     editionInfo: '',
     framingNote: 'Framed, ready to hang.',
     shippingNote: 'Unframed and rolled, shipped in a tube.',
