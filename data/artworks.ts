@@ -965,6 +965,62 @@ export const ARTWORKS: Artwork[] = [
     imageAlt: 'Cultural Marriage, acrylic painting by Peluola Akinkunmi Paul',
     aspect: 'portrait',
   },
+  {
+    id: 'studio-sculpture-14',
+    catalogCode: 'KA-40',
+    title: 'Angular Carved Bust',
+    category: 'Sculpture',
+    medium: 'Stone Carving',
+    dimensions: '',
+    year: '',
+    availability: 'Archive',
+    forSale: false,
+    isUniqueOriginal: true,
+    priceUsd: null,
+    priceDisplayNote: 'Enquire with the studio',
+    editionInfo: '',
+    framingNote: '',
+    shippingNote: '',
+    description:
+      'Stone carving sculpture by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
+    image: '/images/angular-carved-bust-plinth-front-white-bg.jpg',
+    images: [
+      '/images/angular-carved-bust-plinth-front-white-bg.jpg',
+      '/images/angular-carved-bust-plinth-profile-white-bg.jpg',
+      '/images/angular-carved-bust-plinth-rear-white-bg.jpg',
+      '/images/angular-carved-bust-plinth-three-quarter-rear-white-bg.jpg',
+    ],
+    imageAlt:
+      'Angular carved bust on plinth, stone carving sculpture by Peluola Akinkunmi Paul',
+    aspect: 'portrait',
+  },
+  {
+    id: 'studio-sculpture-15',
+    catalogCode: 'KA-41',
+    title: 'Seated Maternity Figure',
+    category: 'Sculpture',
+    medium: 'Stone Carving',
+    dimensions: '',
+    year: '',
+    availability: 'Archive',
+    forSale: false,
+    isUniqueOriginal: true,
+    priceUsd: null,
+    priceDisplayNote: 'Enquire with the studio',
+    editionInfo: '',
+    framingNote: '',
+    shippingNote: '',
+    description:
+      'Stone carving sculpture by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
+    image: '/images/seated-maternity-figure-plinth-front-white-bg.jpg',
+    images: [
+      '/images/seated-maternity-figure-plinth-front-white-bg.jpg',
+      '/images/seated-maternity-figure-plinth-three-quarter-white-bg.jpg',
+    ],
+    imageAlt:
+      'Seated maternity figure on plinth, stone carving sculpture by Peluola Akinkunmi Paul',
+    aspect: 'portrait',
+  },
 ];
 
 /**
