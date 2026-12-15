@@ -170,7 +170,7 @@ export function ShopClient() {
             Collector Shop
           </h1>
           <p className="text-xs uppercase tracking-[0.06em] text-[#B8B8B3] max-w-xl leading-relaxed">
-            A curated selection of original works and editions. Availability and pricing are shown for each work currently available in the shop.
+            A curated selection of original works and editions. Availability and pricing are shown for each work
           </p>
         </div>
       </div>
@@ -386,9 +386,10 @@ export function ShopClient() {
                     <p className="text-2xl font-light text-[#F5F5F3] tabular-nums">
                       {formatArtworkPrice(work)}
                     </p>
-                    <p className="text-[10px] uppercase tracking-wider text-[#7A7A76]">
-                      Enquire for availability
-                    </p>
+                    <span className="mt-1.5 inline-flex items-center gap-1.5 border border-[#2E6B4A] bg-[#173A2B] px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-[#86E0A8]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
+                      Available
+                    </span>
                   </div>
 
                   {added && work.isUniqueOriginal ? (
