@@ -19,7 +19,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
   const [imageIndex, setImageIndex] = useState(0);
   const [zoomedId, setZoomedId] = useState<string | null>(null);
   const { addItem } = useCart();
-  const { formatPriceFromUsd } = useCurrency();
+  const { formatArtworkPrice, isNigeria } = useCurrency();
   const zoomed = Boolean(artwork && zoomedId === artwork.id);
   const images = artwork ? getArtworkImages(artwork) : [];
   const imageCount = images.length;
@@ -251,13 +251,13 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
                   <dd className="col-span-2 text-[#F5F5F3]">{artwork.editionInfo}</dd>
                 </div>
               )}
-              {artwork.framingNote && (
+              {isNigeria && artwork.framingNote && (
                 <div className="py-3 grid grid-cols-3 gap-4">
                   <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Framing</dt>
                   <dd className="col-span-2 text-[#B8B8B3]">{artwork.framingNote}</dd>
                 </div>
               )}
-              {artwork.shippingNote && (
+              {!isNigeria && artwork.shippingNote && (
                 <div className="py-3 grid grid-cols-3 gap-4">
                   <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Delivery</dt>
                   <dd className="col-span-2 text-[#B8B8B3]">{artwork.shippingNote}</dd>
@@ -273,7 +273,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
               </span>
               <div className="text-right">
                 <p className="text-2xl font-light text-[#F5F5F3] tabular-nums">
-                  {artwork.priceUsd === null ? 'Upon Enquiry' : formatPriceFromUsd(artwork.priceUsd)}
+                  {formatArtworkPrice(artwork)}
                 </p>
                 <p className="text-[11px] text-[#8E8E8A]">{artwork.priceDisplayNote}</p>
               </div>

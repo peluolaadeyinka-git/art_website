@@ -14,6 +14,8 @@ export interface Artwork {
   forSale: boolean;
   isUniqueOriginal: boolean;
   priceUsd: number | null;
+  /** Optional Nigeria-specific price (NGN). Used when visitor is detected in Nigeria. */
+  priceNgn?: number | null;
   priceDisplayNote: string;
   editionInfo: string;
   framingNote: string;
@@ -947,10 +949,11 @@ export const ARTWORKS: Artwork[] = [
     forSale: true,
     isUniqueOriginal: true,
     priceUsd: 1500,
-    priceDisplayNote: 'Price shown by location. Enquire for availability and delivery.',
+    priceNgn: 1000000,
+    priceDisplayNote: 'International rate shown. Nigeria rate shown for viewers in Nigeria.',
     editionInfo: '',
-    framingNote: 'Local: framed, ready to hang.',
-    shippingNote: 'International: unframed and rolled, shipped in a tube.',
+    framingNote: 'Framed, ready to hang.',
+    shippingNote: 'Unframed and rolled, shipped in a tube.',
     description:
       'Acrylic painting on canvas by Peluola Akinkunmi Paul. Full catalogue details are available on enquiry.',
     image: '/images/Shop/img_114870910671334.jpg',

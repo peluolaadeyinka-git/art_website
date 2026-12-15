@@ -15,9 +15,8 @@ export function CartDrawer() {
     removeItem,
     updateQuantity,
     clearCart,
-    subtotalUsd,
   } = useCart();
-  const { formatPriceFromUsd } = useCurrency();
+  const { formatArtworkPrice, formatAmount, currency } = useCurrency();
 
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
+import { headers } from 'next/headers';
 import './globals.css';
 import { CartProvider } from '@/components/CartProvider';
 import { CurrencyProvider } from '@/components/CurrencyProvider';
@@ -54,11 +55,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const headerStore = await headers();
+  const countryCode =
+    headerStore.get('x-vercel-ip-country') ||
+    headerStore.get('cf-ipcountry') ||
+    headerStore.get('x-country-code') ||
+    null;
   const socialUrls = ARTIST_PROFILE.socialLinks
     .map((social) => social.url)
     .filter((url): url is string => Boolean(url));
@@ -104,7 +111,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
-        <CurrencyProvider>
+        <CurrencyProvider countryCode={countryCode}>
           <CartProvider>
             <SiteHeader />
             <main className="flex-1">{children}</main>
