@@ -103,7 +103,7 @@ export function ShopClient() {
   const formatOptions = useMemo(() => {
     if (category === 'All') return [] as string[];
     const configured = CATEGORY_FORMAT_OPTIONS[category];
-    if (configured) return configured.filter((option) => categoryScopedWorks.some((work) => getArtworkFormat(work) === option));
+    if (configured) return configured;
     const seen = new Set<string>();
     const options: string[] = [];
     for (const work of categoryScopedWorks) {
@@ -118,15 +118,11 @@ export function ShopClient() {
 
   const mediumOptions = useMemo(() => {
     if (category === 'All') return [] as string[];
+    const configured = CATEGORY_MEDIUM_OPTIONS[category];
+    if (configured) return configured;
     const worksForMedium = categoryScopedWorks.filter(
       (work) => format === 'All Formats' || getArtworkFormat(work) === format,
     );
-    const configured = CATEGORY_MEDIUM_OPTIONS[category];
-    if (configured) {
-      return configured.filter((option) =>
-        worksForMedium.some((work) => getArtworkMediumTags(work).some((tag) => mediumMatches(option, tag))),
-      );
-    }
     const seen = new Set<string>();
     const options: string[] = [];
     for (const work of worksForMedium) {
