@@ -6,6 +6,7 @@ import { ExternalLink, ShoppingBag, Check } from 'lucide-react';
 import { ARTWORKS, Artwork, ArtworkCategory } from '@/data/artworks';
 import { useCart } from '@/components/CartProvider';
 import { useCurrency } from '@/components/CurrencyProvider';
+import { AvailabilityTag } from '@/components/AvailabilityTag';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
@@ -386,13 +387,18 @@ export function ShopClient() {
                     <p className="text-2xl font-light text-[#F5F5F3] tabular-nums">
                       {formatArtworkPrice(work)}
                     </p>
-                    <span className="mt-1.5 inline-flex items-center gap-1.5 border border-[#2E6B4A] bg-[#173A2B] px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-[#86E0A8]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
-                      Available
-                    </span>
+                    <AvailabilityTag status={work.availability} className="mt-1.5" />
                   </div>
 
-                  {added && work.isUniqueOriginal ? (
+                  {work.availability === 'Sold' ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] border border-[#8A4A1E] bg-[#3A2416] text-[#C98245] text-[11px] uppercase tracking-[0.12em] font-medium cursor-not-allowed whitespace-nowrap shrink-0"
+                    >
+                      Sold
+                    </button>
+                  ) : added && work.isUniqueOriginal ? (
                     <button
                       type="button"
                       onClick={openCart}

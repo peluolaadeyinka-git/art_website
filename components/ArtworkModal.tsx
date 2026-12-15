@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, ShoppingBag } from 'lucide-react';
 import { Artwork, getArtworkImages } from '@/data/artworks';
+import { AvailabilityTag } from '@/components/AvailabilityTag';
 import { GalleryImage } from '@/components/GalleryImage';
 import { useCart } from '@/components/CartProvider';
 import { useCurrency } from '@/components/CurrencyProvider';
@@ -268,9 +269,13 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
 
           <div className="space-y-3 pt-2">
             <div className="flex items-baseline justify-between">
-              <span className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
-                {artwork.availability}
-              </span>
+              {artwork.availability === 'Available' || artwork.availability === 'Sold' ? (
+                <AvailabilityTag status={artwork.availability} />
+              ) : (
+                <span className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
+                  {artwork.availability}
+                </span>
+              )}
               <div className="text-right">
                 <p className="text-2xl font-light text-[#F5F5F3] tabular-nums">
                   {formatArtworkPrice(artwork)}
@@ -280,7 +285,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
-              {artwork.forSale && artwork.priceUsd !== null && (
+              {artwork.forSale && artwork.priceUsd !== null && artwork.availability !== 'Sold' && (
                 <button
                   type="button"
                   onClick={() => {

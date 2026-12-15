@@ -1,6 +1,6 @@
 export type ArtworkCategory = 'Painting' | 'Sculpture' | 'Works on Paper' | 'Editions';
 
-export type ArtworkAvailability = 'Available' | 'Edition Available' | 'Reserved' | 'Archive';
+export type ArtworkAvailability = 'Available' | 'Edition Available' | 'Reserved' | 'Sold' | 'Archive';
 
 export interface Artwork {
   id: string;
