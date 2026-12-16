@@ -22,6 +22,16 @@ const MENTORED_ARTISTS: { name: string; practice: string | null; url: string | n
     url: 'https://www.instagram.com/eyitayo_alagbe/',
   },
   {
+    name: 'Adekile Adedamola',
+    practice: 'art by kile',
+    url: 'https://www.instagram.com/art_by_kile?knvt=aDN5OWhiZWV5aXlj',
+  },
+  {
+    name: 'Oyeniran Ayodeji',
+    practice: 'dejavu01',
+    url: 'https://www.facebook.com/share/1FpNPaDrDJ/',
+  },
+  {
     name: 'Folusho Akinwusi',
     practice: 'NeoKreations',
     url: 'https://www.instagram.com/neokreations/',
