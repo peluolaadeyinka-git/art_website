@@ -16,7 +16,7 @@ export function CartDrawer() {
     updateQuantity,
     clearCart,
   } = useCart();
-  const { formatArtworkPrice, formatAmount, currency } = useCurrency();
+  const { formatAmount, formatUsdAmount, currency } = useCurrency();
 
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
@@ -166,7 +166,7 @@ export function CartDrawer() {
                               return formatAmount(artwork.priceNgn * quantity, 'NGN');
                             }
                             if (typeof artwork.priceUsd === 'number') {
-                              return formatAmount(artwork.priceUsd * quantity, 'USD');
+                              return formatUsdAmount(artwork.priceUsd * quantity);
                             }
                             return 'Enquiry';
                           })()}
@@ -294,13 +294,23 @@ export function CartDrawer() {
                             : typeof artwork.priceUsd !== 'number'
                         );
                         if (hasMissingLocalPrice) return 'Enquiry';
-                        const total = items.reduce((sum, { artwork, quantity }) => {
-                          if (currency === 'NGN' && typeof artwork.priceNgn === 'number') {
-                            return sum + artwork.priceNgn * quantity;
-                          }
-                          return sum + (artwork.priceUsd ?? 0) * quantity;
-                        }, 0);
-                        return formatAmount(total, currency);
+
+                        if (currency === 'NGN') {
+                          const totalNgn = items.reduce((sum, { artwork, quantity }) => {
+                            if (typeof artwork.priceNgn === 'number') {
+                              return sum + artwork.priceNgn * quantity;
+                            }
+                            return sum + (artwork.priceUsd ?? 0) * quantity;
+                          }, 0);
+                          return formatAmount(totalNgn, 'NGN');
+                        }
+
+                        const totalUsd = items.reduce(
+                          (sum, { artwork, quantity }) =>
+                            sum + (artwork.priceUsd ?? 0) * quantity,
+                          0,
+                        );
+                        return formatUsdAmount(totalUsd);
                       })()}
                     </span>
                   </div>
