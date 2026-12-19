@@ -479,7 +479,7 @@ export function ShopClient() {
                   </p>
                   {platform.name === 'Artfinder' ? (
                     <p
-                      className="text-[28px] md:text-[32px] leading-none tracking-[-0.01em] text-[#15212F]"
+                      className="text-[36px] md:text-[52px] leading-none tracking-[-0.01em] text-[#F5F5F3]"
                       style={{ fontFamily: 'Boing, var(--font-sans-template)' }}
                     >
                       artfinder
