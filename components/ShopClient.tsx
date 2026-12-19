@@ -64,7 +64,7 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
   {
     name: 'Artfinder',
     description: 'Explore our collection',
-    href: 'https://www.artfinder.com/artist/kpeluola-art/',
+    href: 'https://www.artfinder.com/akinkunmi-peluola',
     logoSrc: '/images/platforms/artfinder.svg',
     logoAlt: 'Artfinder logo',
   },
