@@ -65,7 +65,7 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
     name: 'Artfinder',
     description: 'Explore our collection',
     href: 'https://www.artfinder.com/akinkunmi-peluola',
-    logoSrc: '/images/platforms/artfinder-wordmark.svg',
+    logoSrc: '/images/platforms/Artfinder.jpg',
     logoAlt: 'Artfinder logo',
   },
   {
@@ -477,9 +477,18 @@ export function ShopClient() {
                   <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
                     External Marketplace
                   </p>
-                  <h3 className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
-                    {platform.name}
-                  </h3>
+                  {platform.name === 'Artfinder' ? (
+                    <p
+                      className="text-[34px] md:text-[40px] leading-none tracking-[-0.01em] text-[#FF1749]"
+                      style={{ fontFamily: 'Boing, var(--font-sans-template)' }}
+                    >
+                      artfinder
+                    </p>
+                  ) : (
+                    <h3 className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
+                      {platform.name}
+                    </h3>
+                  )}
                   <p className="text-sm text-[#9A9A95] leading-relaxed">
                     {platform.description}
                   </p>
