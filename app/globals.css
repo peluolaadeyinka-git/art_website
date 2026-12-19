@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@font-face {
+  font-family: 'Boing';
+  src: url('https://cdn.prod.website-files.com/61f021fa2de0c33617bd99eb/61f33c0ae464fb7353157799_Boing.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
     --font-sans-template: var(--font-jakarta), system-ui, -apple-system, sans-serif;
