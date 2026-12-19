@@ -482,7 +482,7 @@ export function ShopClient() {
                       className="text-[34px] md:text-[40px] leading-none tracking-[-0.01em] text-[#FF1749]"
                       style={{ fontFamily: 'Boing, var(--font-sans-template)' }}
                     >
-                      artfinder
+                      Artfinder
                     </p>
                   ) : (
                     <h3 className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
