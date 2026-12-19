@@ -79,7 +79,7 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
     name: 'Saatchi Art',
     description: 'Explore our collection',
     href: 'https://www.saatchiart.com/account/profile/1874146',
-    logoSrc: '/images/platforms/saatchi-art.svg',
+    logoSrc: '/images/platforms/saatchi-art.jpg',
     logoAlt: 'Saatchi Art logo',
   },
 ];
