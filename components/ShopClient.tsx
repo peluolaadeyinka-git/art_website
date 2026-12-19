@@ -75,6 +75,13 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
     logoSrc: '/images/platforms/artpal.svg',
     logoAlt: 'ArtPal logo',
   },
+  {
+    name: 'Saatchi Art',
+    description: 'Explore our collection',
+    href: 'https://www.saatchiart.com/account/profile/1874146',
+    logoSrc: '/images/platforms/saatchi-art.svg',
+    logoAlt: 'Saatchi Art logo',
+  },
 ];
 
 export function ShopClient() {
