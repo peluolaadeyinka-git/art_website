@@ -485,12 +485,12 @@ export function ShopClient() {
                       Artfinder
                     </p>
                   ) : platform.name === 'ArtPal' ? (
-                    <div className="h-[40px] md:h-[52px] flex items-center">
+                    <div className="h-[34px] md:h-[40px] flex items-center">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src="/images/platforms/artpal-wordmark.svg"
                         alt="ArtPal"
-                        className="h-full w-auto max-w-[220px] object-contain"
+                        className="h-full w-auto max-w-[180px] object-contain"
                         loading="lazy"
                       />
                     </div>
