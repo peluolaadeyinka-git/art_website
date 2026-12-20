@@ -72,7 +72,7 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
     name: 'ArtPal',
     description: 'Explore our collection',
     href: 'https://www.artpal.com/kpeluolaart',
-    logoSrc: '/images/platforms/artpal.svg',
+    logoSrc: '/images/platforms/artpal-logo.png',
     logoAlt: 'ArtPal logo',
   },
   {
@@ -484,6 +484,16 @@ export function ShopClient() {
                     >
                       Artfinder
                     </p>
+                  ) : platform.name === 'ArtPal' ? (
+                    <div className="h-[40px] md:h-[52px] flex items-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/images/platforms/artpal-wordmark.svg"
+                        alt="ArtPal"
+                        className="h-full w-auto max-w-[220px] object-contain"
+                        loading="lazy"
+                      />
+                    </div>
                   ) : (
                     <h3 className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
                       {platform.name}
