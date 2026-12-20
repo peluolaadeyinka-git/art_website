@@ -494,6 +494,21 @@ export function ShopClient() {
                         loading="lazy"
                       />
                     </div>
+                  ) : platform.name === 'Saatchi Art' ? (
+                    <p className="leading-none text-[#F5F5F3] whitespace-nowrap">
+                      <span
+                        className="text-[22px] md:text-[28px] font-semibold tracking-[0.04em] uppercase"
+                        style={{ fontFamily: 'var(--font-sans-template)' }}
+                      >
+                        SAATCHI
+                      </span>{' '}
+                      <span
+                        className="text-[22px] md:text-[28px] font-normal tracking-[0.01em] uppercase"
+                        style={{ fontFamily: 'Georgia, "Times New Roman", "Times", serif' }}
+                      >
+                        ART
+                      </span>
+                    </p>
                   ) : (
                     <h3 className="text-xl font-light uppercase tracking-wide text-[#F5F5F3]">
                       {platform.name}
