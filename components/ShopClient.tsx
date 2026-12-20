@@ -62,6 +62,13 @@ function mediumMatches(option: string, tag: string) {
 
 const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
   {
+    name: 'Saatchi Art',
+    description: 'Explore our collection',
+    href: 'https://www.saatchiart.com/account/profile/1874146',
+    logoSrc: '/images/platforms/saatchi-art-transparent.png',
+    logoAlt: 'Saatchi Art logo',
+  },
+  {
     name: 'Artfinder',
     description: 'Explore our collection',
     href: 'https://www.artfinder.com/akinkunmi-peluola',
@@ -74,13 +81,6 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
     href: 'https://www.artpal.com/kpeluolaart',
     logoSrc: '/images/platforms/artpal-logo.png',
     logoAlt: 'ArtPal logo',
-  },
-  {
-    name: 'Saatchi Art',
-    description: 'Explore our collection',
-    href: 'https://www.saatchiart.com/account/profile/1874146',
-    logoSrc: '/images/platforms/saatchi-art-transparent.png',
-    logoAlt: 'Saatchi Art logo',
   },
 ];
 
