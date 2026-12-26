@@ -137,7 +137,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
               title={artwork.title}
               className="w-full h-full min-h-[280px] md:min-h-[420px] bg-transparent"
               imgClassName="object-contain"
-              sizes="(max-width: 1024px) 100vw, 60vw"
+              sizes={zoomed ? '(max-width: 1024px) 150vw, 90vw' : '(max-width: 1024px) 100vw, 60vw'}
               objectPosition={artwork.objectPosition}
             />
           </div>
