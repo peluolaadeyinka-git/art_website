@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { ImageOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { displayImageSrc } from '@/lib/artwork-master-manifest';
 
 interface GalleryImageProps {
   src: string;
@@ -57,11 +56,10 @@ export function GalleryImage({
       onDragStart={protectedArtwork ? (e) => e.preventDefault() : undefined}
     >
       <Image
-        src={displayImageSrc(src)}
+        src={src}
         alt={alt}
         fill
         priority={priority}
-        quality={protectedArtwork ? 90 : undefined}
         sizes={sizes}
         referrerPolicy="no-referrer"
         draggable={false}

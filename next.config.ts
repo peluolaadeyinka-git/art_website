@@ -8,14 +8,8 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: false,
   },
-  // High-quality responsive display images; full-resolution artwork masters live in
-  // private/artwork-masters and are only served as re-encoded derivatives via /api/artwork.
+  // Allow access to remote image placeholder.
   images: {
-    loader: 'custom',
-    loaderFile: './lib/display-image-loader.ts',
-    deviceSizes: [480, 640, 828, 1080, 1200, 1600, 2048],
-    imageSizes: [32, 64, 96, 128, 256, 384],
-    qualities: [75, 90],
     remotePatterns: [
       {
         protocol: 'https',
@@ -43,20 +37,8 @@ const nextConfig: NextConfig = {
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
       },
-      {
-        source: '/api/artwork/:path*',
-        headers: [
-          { key: 'X-Robots-Tag', value: 'noindex, noimageindex, noarchive' },
-          { key: 'Referrer-Policy', value: 'no-referrer' },
-        ],
-      },
     ];
   },
-  // Keep private artwork masters and sharp available to the display image route.
-  outputFileTracingIncludes: {
-    '/api/artwork/*': ['./private/artwork-masters/**/*', './node_modules/sharp/**/*'],
-  },
-  serverExternalPackages: ['sharp'],
   output: 'standalone',
   transpilePackages: ['motion'],
   webpack: (config, {dev}) => {
