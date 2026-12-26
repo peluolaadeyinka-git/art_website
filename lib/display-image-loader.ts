@@ -23,5 +23,7 @@ export default function displayImageLoader({
     return `${mapped}?w=${width}&q=${quality || 90}`;
   }
 
-  return `/_next/image?url=${encodeURIComponent(mapped)}&w=${width}&q=${quality || 75}`;
+  // With a custom loader, Next's built-in /_next/image endpoint is disabled,
+  // so non-artwork site assets are served directly from public/.
+  return mapped;
 }
