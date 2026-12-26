@@ -40,7 +40,7 @@ export function SiteFooter() {
                   {ARTIST_PROFILE.studioWordmark}
                 </Link>
                 <p className="text-3xl sm:text-4xl lg:text-5xl font-light uppercase tracking-tight text-[#F5F5F3] leading-[1.02] tabular-nums">
-                  Â© {new Date().getFullYear()}
+                  © {new Date().getFullYear()}
                 </p>
               </div>
             </div>
