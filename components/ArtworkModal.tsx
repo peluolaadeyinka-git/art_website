@@ -126,6 +126,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
             }`}
           >
             <GalleryImage
+              protectedArtwork
               key={activeImage}
               src={activeImage}
               alt={

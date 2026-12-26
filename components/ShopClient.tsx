@@ -354,6 +354,7 @@ export function ShopClient() {
                       }`}
                     >
                       <GalleryImage
+                        protectedArtwork
                         src={work.image}
                         alt={work.imageAlt}
                         title={work.title}

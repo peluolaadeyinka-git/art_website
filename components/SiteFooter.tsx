@@ -21,7 +21,7 @@ export function SiteFooter() {
             <div className="space-y-5">
               <Link
                 href="/"
-                aria-label={`${ARTIST_PROFILE.studioWordmark} — Home`}
+                aria-label={`${ARTIST_PROFILE.studioWordmark} â€” Home`}
                 className="inline-block focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
               >
                 <Image
@@ -40,7 +40,7 @@ export function SiteFooter() {
                   {ARTIST_PROFILE.studioWordmark}
                 </Link>
                 <p className="text-3xl sm:text-4xl lg:text-5xl font-light uppercase tracking-tight text-[#F5F5F3] leading-[1.02] tabular-nums">
-                  © {new Date().getFullYear()}
+                  Â© {new Date().getFullYear()}
                 </p>
               </div>
             </div>
@@ -181,9 +181,14 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-14 pt-6 border-t border-[#222220] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[10px] uppercase tracking-[0.12em] text-[#6E6E6A]">
-          <p>
-            © {new Date().getFullYear()} Kpeluola Art. All rights reserved.
-          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <p>
+              © {new Date().getFullYear()} Kpeluola Art. All rights reserved.
+            </p>
+            <Link href="/terms-and-conditions" className="text-[#8E8E8A] hover:text-white transition-colors">
+              Terms &amp; Conditions
+            </Link>
+          </div>
           <p>
             Peluola Akinkunmi Paul · Ibadan, Nigeria
           </p>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import './globals.css';
 import { CartProvider } from '@/components/CartProvider';
 import { CurrencyProvider } from '@/components/CurrencyProvider';
@@ -8,7 +8,9 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { CartDrawer } from '@/components/CartDrawer';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
+import { TermsConsentProvider } from '@/components/TermsConsentProvider';
 import { ARTIST_PROFILE } from '@/data/artist';
+import { TERMS_CONSENT_COOKIE, hasAcceptedTerms } from '@/lib/consent';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -26,17 +28,17 @@ const appUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: `${ARTIST_PROFILE.artistName} — ${ARTIST_PROFILE.studioWordmark}`,
+    default: `${ARTIST_PROFILE.artistName} â€” ${ARTIST_PROFILE.studioWordmark}`,
     template: `%s | ${ARTIST_PROFILE.studioWordmark}`,
   },
   description:
-    'The studio practice of Peluola Akinkunmi Paul — painting, sculpture and graphic arts from Ibadan, Nigeria.',
+    'The studio practice of Peluola Akinkunmi Paul â€” painting, sculpture and graphic arts from Ibadan, Nigeria.',
   openGraph: {
     type: 'website',
     siteName: ARTIST_PROFILE.studioWordmark,
-    title: `${ARTIST_PROFILE.artistName} — ${ARTIST_PROFILE.studioWordmark}`,
+    title: `${ARTIST_PROFILE.artistName} â€” ${ARTIST_PROFILE.studioWordmark}`,
     description:
-      'The studio practice of Peluola Akinkunmi Paul — painting, sculpture and graphic arts from Ibadan, Nigeria.',
+      'The studio practice of Peluola Akinkunmi Paul â€” painting, sculpture and graphic arts from Ibadan, Nigeria.',
     images: [
       {
         url: '/images/hero_studio_painting_1796458023993.jpg',
@@ -48,9 +50,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${ARTIST_PROFILE.artistName} — ${ARTIST_PROFILE.studioWordmark}`,
+    title: `${ARTIST_PROFILE.artistName} â€” ${ARTIST_PROFILE.studioWordmark}`,
     description:
-      'The studio practice of Peluola Akinkunmi Paul — painting, sculpture and graphic arts from Ibadan, Nigeria.',
+      'The studio practice of Peluola Akinkunmi Paul â€” painting, sculpture and graphic arts from Ibadan, Nigeria.',
     images: ['/images/hero_studio_painting_1796458023993.jpg'],
   },
 };
@@ -61,11 +63,13 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const headerStore = await headers();
+  const cookieStore = await cookies();
   const countryCode =
     headerStore.get('x-vercel-ip-country') ||
     headerStore.get('cf-ipcountry') ||
     headerStore.get('x-country-code') ||
     null;
+  const termsAccepted = hasAcceptedTerms(cookieStore.get(TERMS_CONSENT_COOKIE)?.value);
   const socialUrls = ARTIST_PROFILE.socialLinks
     .map((social) => social.url)
     .filter((url): url is string => Boolean(url));
@@ -113,11 +117,13 @@ export default async function RootLayout({
         />
         <CurrencyProvider countryCode={countryCode}>
           <CartProvider>
-            <SiteHeader />
-            <main className="flex-1">{children}</main>
-            <SiteFooter />
-            <CartDrawer />
-            <WhatsAppButton />
+            <TermsConsentProvider initialAccepted={termsAccepted}>
+              <SiteHeader />
+              <main className="flex-1">{children}</main>
+              <SiteFooter />
+              <CartDrawer />
+              <WhatsAppButton />
+            </TermsConsentProvider>
           </CartProvider>
         </CurrencyProvider>
       </body>

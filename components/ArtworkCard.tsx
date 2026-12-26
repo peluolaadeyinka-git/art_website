@@ -38,6 +38,7 @@ export function ArtworkCard({ artwork, onOpen }: ArtworkCardProps) {
           className="block h-full w-full text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
         >
           <GalleryImage
+            protectedArtwork
             key={activeImage}
             src={activeImage}
             alt={artwork.imageAlt}

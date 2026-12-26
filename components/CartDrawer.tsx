@@ -143,6 +143,7 @@ export function CartDrawer() {
                     className="flex gap-4 pb-5 border-b border-[#262624]"
                   >
                     <GalleryImage
+                      protectedArtwork
                       src={artwork.image}
                       alt={artwork.imageAlt}
                       title={artwork.title}

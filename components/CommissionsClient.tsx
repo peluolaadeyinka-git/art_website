@@ -68,6 +68,7 @@ export function CommissionsClient() {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-6 aspect-[16/10] border border-[#2A2A28]">
           <GalleryImage
+            protectedArtwork={false}
             src="/images/hero_studio_painting_1796458023993.jpg"
             alt="Large-scale canvas in natural studio light"
             title="Large-Scale Commission Study"

@@ -47,6 +47,7 @@ function PreviewSlide({ work, src, sizes, priority = false, imgClassName }: Prev
         }}
       >
         <GalleryImage
+          protectedArtwork
           src={src ?? work.image}
           alt={work.imageAlt}
           title={work.title}
@@ -486,6 +487,7 @@ export function HomeClient() {
               aria-label="Read artist biography and studio practice"
             >
               <GalleryImage
+                protectedArtwork={false}
                 src="/images/hero_studio_painting_1796458023993.jpg"
                 alt="Painting resting in the studio"
                 title="About the Artist"
@@ -527,6 +529,7 @@ export function HomeClient() {
               aria-label="Enquire about a bespoke commission"
             >
               <GalleryImage
+                protectedArtwork={false}
                 src="/images/studio_artist_process_1796458023901.jpg"
                 alt="Studio pigments and workbench"
                 title="Studio Commissions"
@@ -614,6 +617,7 @@ export function HomeClient() {
                   className="group block w-full aspect-[16/10] border border-[#2A2A28] bg-[#181816] overflow-hidden"
                 >
                   <GalleryImage
+                    protectedArtwork={false}
                     src={row.image}
                     alt={row.imageAlt}
                     title={row.title}
@@ -732,6 +736,7 @@ export function HomeClient() {
           className="pointer-events-none absolute inset-y-0 left-0 w-1/3 opacity-20 hidden md:block"
         >
           <GalleryImage
+            protectedArtwork={false}
             src="/images/hero_studio_painting_1796458023993.jpg"
             alt=""
             className="w-full h-full grayscale"
@@ -744,6 +749,7 @@ export function HomeClient() {
           className="pointer-events-none absolute inset-y-0 right-0 w-1/3 opacity-20 hidden md:block"
         >
           <GalleryImage
+            protectedArtwork={false}
             src="/images/artwork_oil_horizon_1796458024395.jpg"
             alt=""
             className="w-full h-full grayscale"

@@ -110,6 +110,7 @@ export function JournalClient({ initialSlug }: { initialSlug?: string }) {
                   className="block w-full aspect-[16/10] border border-[#2A2A28] overflow-hidden text-left"
                 >
                   <GalleryImage
+                    protectedArtwork={false}
                     src={post.image}
                     alt={post.imageAlt}
                     title={post.title}
@@ -195,6 +196,7 @@ export function JournalClient({ initialSlug }: { initialSlug?: string }) {
 
               <div className="aspect-[16/9] border border-[#2A2A28]">
                 <GalleryImage
+                  protectedArtwork={false}
                   src={activePost.image}
                   alt={activePost.imageAlt}
                   title={activePost.title}

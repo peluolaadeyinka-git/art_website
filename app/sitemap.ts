@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/commissions',
     '/journal',
     '/contact',
+    '/terms-and-conditions',
   ];
 
   return routes.map((route) => ({

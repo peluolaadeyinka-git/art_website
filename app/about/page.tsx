@@ -66,6 +66,7 @@ export default function AboutPage() {
         <div className="lg:col-span-7 space-y-8">
           <div className="aspect-square border border-[#2A2A28]">
             <GalleryImage
+              protectedArtwork={false}
               src="/images/20230917_152554_portrait.jpg"
               alt={`${ARTIST_PROFILE.artistName}, the artist, with his partner Peluola Adekemi Stella`}
               title="Artist Portrait"
@@ -115,6 +116,7 @@ export default function AboutPage() {
           <figure className="border border-[#2A2A28] bg-[#141413]">
             <div className="aspect-[4/3]">
               <GalleryImage
+                protectedArtwork={false}
                 src="/images/studio_artist_process_1796458023901.jpg"
                 alt="Studio worktable with pigment jars, brushes, and open sketchbook"
                 title="Studio Workbench"

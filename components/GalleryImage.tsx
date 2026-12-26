@@ -14,6 +14,7 @@ interface GalleryImageProps {
   sizes?: string;
   priority?: boolean;
   objectPosition?: string;
+  protectedArtwork?: boolean;
 }
 
 export function GalleryImage({
@@ -25,6 +26,7 @@ export function GalleryImage({
   sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw',
   priority = false,
   objectPosition = 'center center',
+  protectedArtwork = true,
 }: GalleryImageProps) {
   const [hasError, setHasError] = useState(false);
 
@@ -48,17 +50,24 @@ export function GalleryImage({
   }
 
   return (
-    <div className={cn('relative overflow-hidden bg-[#181816]', className)}>
+    <div
+      className={cn('relative overflow-hidden bg-[#181816]', protectedArtwork && 'select-none', className)}
+      onContextMenu={protectedArtwork ? (e) => e.preventDefault() : undefined}
+      onDragStart={protectedArtwork ? (e) => e.preventDefault() : undefined}
+    >
       <Image
         src={src}
         alt={alt}
         fill
-        sizes={sizes}
         priority={priority}
+        sizes={sizes}
         referrerPolicy="no-referrer"
-        onError={() => setHasError(true)}
+        draggable={false}
+        onContextMenu={protectedArtwork ? (e) => e.preventDefault() : undefined}
+        onDragStart={protectedArtwork ? (e) => e.preventDefault() : undefined}
+        className={cn('object-cover', protectedArtwork && 'artwork-image-protected', imgClassName)}
         style={{ objectPosition }}
-        className={cn('object-cover', imgClassName)}
+        onError={() => setHasError(true)}
       />
     </div>
   );
