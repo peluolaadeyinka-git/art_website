@@ -18,8 +18,8 @@ type ExternalPlatform = {
   name: string;
   description: string;
   href: string;
-  logoSrc: string;
-  logoAlt: string;
+  logoSrc?: string;
+  logoAlt?: string;
 };
 
 const SHOP_CATEGORIES: ShopCategory[] = ['All', 'Paintings', 'Sculptures', 'Editions'];
@@ -74,6 +74,11 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
     href: 'https://www.artfinder.com/akinkunmi-peluola',
     logoSrc: '/images/platforms/Artfinder.jpg',
     logoAlt: 'Artfinder logo',
+  },
+  {
+    name: 'Artmajeur',
+    description: 'Explore our collection',
+    href: 'https://www.artmajeur.com/akinkunmi-peluola-9989697',
   },
   {
     name: 'ArtPal',
@@ -466,13 +471,19 @@ export function ShopClient() {
             >
               <div className="space-y-5">
                 <div className="h-10 md:h-12 flex items-center">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={platform.logoSrc}
-                    alt={platform.logoAlt}
-                    className="h-8 md:h-10 w-auto max-w-[180px] object-contain opacity-90 transition-opacity duration-200 group-hover:opacity-100"
-                    loading="lazy"
-                  />
+                  {platform.logoSrc ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={platform.logoSrc}
+                      alt={platform.logoAlt}
+                      className="h-8 md:h-10 w-auto max-w-[180px] object-contain opacity-90 transition-opacity duration-200 group-hover:opacity-100"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="text-[22px] md:text-[26px] font-light lowercase tracking-[-0.02em] text-[#F5F5F3] opacity-90 transition-opacity duration-200 group-hover:opacity-100">
+                      artmajeur
+                    </span>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
