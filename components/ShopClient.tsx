@@ -18,8 +18,8 @@ type ExternalPlatform = {
   name: string;
   description: string;
   href: string;
-  logoSrc?: string;
-  logoAlt?: string;
+  logoSrc: string;
+  logoAlt: string;
 };
 
 const SHOP_CATEGORIES: ShopCategory[] = ['All', 'Paintings', 'Sculptures', 'Editions'];
@@ -79,6 +79,8 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
     name: 'Artmajeur',
     description: 'Explore our collection',
     href: 'https://www.artmajeur.com/akinkunmi-peluola-9989697',
+    logoSrc: '/images/platforms/Artmajeur logo.png',
+    logoAlt: 'Artmajeur logo',
   },
   {
     name: 'ArtPal',
@@ -471,19 +473,13 @@ export function ShopClient() {
             >
               <div className="space-y-5">
                 <div className="h-10 md:h-12 flex items-center">
-                  {platform.logoSrc ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={platform.logoSrc}
-                      alt={platform.logoAlt}
-                      className="h-8 md:h-10 w-auto max-w-[180px] object-contain opacity-90 transition-opacity duration-200 group-hover:opacity-100"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className="text-[22px] md:text-[26px] font-light lowercase tracking-[-0.02em] text-[#F5F5F3] opacity-90 transition-opacity duration-200 group-hover:opacity-100">
-                      artmajeur
-                    </span>
-                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={platform.logoSrc}
+                    alt={platform.logoAlt}
+                    className="h-8 md:h-10 w-auto max-w-[180px] object-contain opacity-90 transition-opacity duration-200 group-hover:opacity-100"
+                    loading="lazy"
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
@@ -496,6 +492,16 @@ export function ShopClient() {
                     >
                       Artfinder
                     </p>
+                  ) : platform.name === 'Artmajeur' ? (
+                    <div className="h-[34px] md:h-[40px] flex items-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/images/platforms/Artmajeur.svg"
+                        alt="Artmajeur"
+                        className="h-full w-auto max-w-[220px] object-contain"
+                        loading="lazy"
+                      />
+                    </div>
                   ) : platform.name === 'ArtPal' ? (
                     <div className="h-[34px] md:h-[40px] flex items-center">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
