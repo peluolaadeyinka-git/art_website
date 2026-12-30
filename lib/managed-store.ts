@@ -106,12 +106,18 @@ export async function withBlobAuth<T>(call: (auth: BlobAuth) => Promise<T>): Pro
       : candidates;
   let lastError: unknown;
   for (const auth of ordered) {
+    const source = 'token' in auth ? 'BLOB_READ_WRITE_TOKEN' : 'BLOB_STORE_ID + VERCEL_OIDC_TOKEN';
     try {
       const result = await call(auth);
       preferredAuth = auth;
       preferredAuthFingerprint = fingerprint;
       return result;
     } catch (error) {
+      if (error instanceof Error) {
+        // Preserve the SDK error class; annotate with the credential source
+        // (never the value) so connection problems are diagnosable.
+        error.message = `using ${source}: ${error.message}`;
+      }
       lastError = error;
       if (
         !(
