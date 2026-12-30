@@ -1,11 +1,29 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { X, Plus, Minus, Trash2, CheckCircle2 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
 import { useCurrency } from '@/components/CurrencyProvider';
 import { GalleryImage } from '@/components/GalleryImage';
+import { SearchableSelect } from '@/components/manage/SearchableSelect';
+import { SHIPPING_COUNTRIES, countryName } from '@/lib/shipping-countries';
+import { calculateShippingQuote } from '@/lib/shipping-rates';
+import type { ShippingQuote, ShippingProfile } from '@/lib/shipping-rates';
+
+interface ShippingLine {
+  artworkId: string;
+  title: string;
+  quantity: number;
+  profile: ShippingProfile | null;
+  quote: ShippingQuote;
+}
+
+const COUNTRY_OPTIONS = SHIPPING_COUNTRIES.map((country) => ({
+  value: country.code,
+  label: country.name,
+  sublabel: country.code,
+}));
 
 export function CartDrawer() {
   const {
@@ -15,15 +33,27 @@ export function CartDrawer() {
     removeItem,
     updateQuantity,
     clearCart,
+    catalog,
+    getShippingProfile,
   } = useCart();
-  const { formatAmount, formatUsdAmount, currency } = useCurrency();
+  const { formatAmount, formatUsdAmount, currency, countryCode } = useCurrency();
 
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
-  const [shippingCity, setShippingCity] = useState('');
+  const [destinationCountry, setDestinationCountry] = useState(
+    () => countryCode && SHIPPING_COUNTRIES.some((c) => c.code === countryCode)
+      ? countryCode
+      : 'US',
+  );
   const [collectorNote, setCollectorNote] = useState('');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (countryCode && SHIPPING_COUNTRIES.some((c) => c.code === countryCode)) {
+      setDestinationCountry(countryCode);
+    }
+  }, [countryCode]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -34,6 +64,62 @@ export function CartDrawer() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, closeCart]);
 
+  const resolvedItems = useMemo(
+    () =>
+      items.map(({ artwork, quantity }) => ({
+        artwork: catalog.find((entry) => entry.id === artwork.id) ?? artwork,
+        quantity,
+      })),
+    [items, catalog],
+  );
+
+  const shippingLines = useMemo<ShippingLine[]>(
+    () =>
+      resolvedItems.map(({ artwork, quantity }) => {
+        const profile = getShippingProfile(artwork);
+        return {
+          artworkId: artwork.id,
+          title: artwork.title,
+          quantity,
+          profile,
+          quote: calculateShippingQuote(profile, destinationCountry),
+        };
+      }),
+    [resolvedItems, getShippingProfile, destinationCountry],
+  );
+
+  const hasMissingShippingProfile = resolvedItems.some(
+    ({ artwork }) => !getShippingProfile(artwork),
+  );
+  const hasCustomQuote = shippingLines.some((line) => line.quote.status === 'custom_quote');
+  const shippingTotalUsd = shippingLines.reduce(
+    (sum, line) =>
+      sum + (line.quote.status === 'fixed' ? line.quote.amountUsd * line.quantity : 0),
+    0,
+  );
+  const artworkTotalUsd = resolvedItems.reduce(
+    (sum, { artwork, quantity }) => sum + (artwork.priceUsd ?? 0) * quantity,
+    0,
+  );
+  const artworkTotalNgn = resolvedItems.reduce(
+    (sum, { artwork, quantity }) =>
+      sum +
+      (typeof artwork.priceNgn === 'number'
+        ? artwork.priceNgn * quantity
+        : (artwork.priceUsd ?? 0) * quantity),
+    0,
+  );
+  const artworkSubtotalDisplay =
+    currency === 'NGN'
+      ? formatAmount(artworkTotalNgn, 'NGN')
+      : formatUsdAmount(artworkTotalUsd);
+  const shippingTotalDisplay = formatUsdAmount(shippingTotalUsd);
+  const missingLocalPrice = resolvedItems.some(({ artwork }) =>
+    currency === 'NGN'
+      ? typeof artwork.priceNgn !== 'number' && typeof artwork.priceUsd !== 'number'
+      : typeof artwork.priceUsd !== 'number',
+  );
+
   if (!isOpen) return null;
 
   const handleReservationSubmit = (e: React.FormEvent) => {
@@ -41,6 +127,10 @@ export function CartDrawer() {
     setFormError(null);
     if (!buyerName.trim() || !buyerEmail.trim() || !buyerEmail.includes('@')) {
       setFormError('Please provide your name and a valid email address.');
+      return;
+    }
+    if (hasMissingShippingProfile) {
+      setFormError('Every artwork in your bag must have a valid shipping profile before requesting an invoice.');
       return;
     }
     const refId = `ACQ-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -137,7 +227,7 @@ export function CartDrawer() {
           ) : (
             <>
               <div className="space-y-5">
-                {items.map(({ artwork, quantity }) => (
+                {resolvedItems.map(({ artwork, quantity }) => (
                   <div
                     key={artwork.id}
                     className="flex gap-4 pb-5 border-b border-[#262624]"
@@ -257,16 +347,15 @@ export function CartDrawer() {
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="bag-city" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
+                  <label htmlFor="bag-country" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
                     Shipping Destination
                   </label>
-                  <input
-                    id="bag-city"
-                    type="text"
-                    value={shippingCity}
-                    onChange={(e) => setShippingCity(e.target.value)}
-                    placeholder="City, Country"
-                    className="w-full px-3 py-2 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                  <SearchableSelect
+                    id="bag-country"
+                    options={COUNTRY_OPTIONS}
+                    value={destinationCountry}
+                    onChange={setDestinationCountry}
+                    placeholder="Search destination country…"
                   />
                 </div>
 
@@ -286,38 +375,82 @@ export function CartDrawer() {
 
                 <div className="pt-3 border-t border-[#262624] space-y-3">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-[#9A9A95]">Subtotal</span>
+                    <span className="text-[#9A9A95]">Artwork Subtotal</span>
                     <span className="font-medium text-[#F5F5F3] tabular-nums">
-                      {(() => {
-                        const hasMissingLocalPrice = items.some(({ artwork }) =>
-                          currency === 'NGN'
-                            ? typeof artwork.priceNgn !== 'number' && typeof artwork.priceUsd !== 'number'
-                            : typeof artwork.priceUsd !== 'number'
-                        );
-                        if (hasMissingLocalPrice) return 'Enquiry';
-
-                        if (currency === 'NGN') {
-                          const totalNgn = items.reduce((sum, { artwork, quantity }) => {
-                            if (typeof artwork.priceNgn === 'number') {
-                              return sum + artwork.priceNgn * quantity;
-                            }
-                            return sum + (artwork.priceUsd ?? 0) * quantity;
-                          }, 0);
-                          return formatAmount(totalNgn, 'NGN');
-                        }
-
-                        const totalUsd = items.reduce(
-                          (sum, { artwork, quantity }) =>
-                            sum + (artwork.priceUsd ?? 0) * quantity,
-                          0,
-                        );
-                        return formatUsdAmount(totalUsd);
-                      })()}
+                      {missingLocalPrice ? 'Enquiry' : artworkSubtotalDisplay}
                     </span>
                   </div>
+
+                  <div className="space-y-2 border-t border-[#262624] pt-3">
+                    <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">
+                      Estimated Shipping · {countryName(destinationCountry)}
+                    </p>
+                    {shippingLines.map((line) => (
+                      <div
+                        key={line.artworkId}
+                        className="flex items-start justify-between gap-3 text-xs"
+                      >
+                        <span className="text-[#9A9A95] min-w-0">
+                          <span className="block truncate">{line.title}</span>
+                          <span className="block text-[10px] text-[#7A7A76]">
+                            {line.profile?.name ?? 'No shipping profile'}
+                            {line.quote.status !== 'unavailable'
+                              ? ` · ${line.quote.scope === 'country'
+                                  ? 'Country rate'
+                                  : line.quote.scope === 'region'
+                                    ? 'Regional rate'
+                                    : 'Rest of World rate'}`
+                              : ''}
+                          </span>
+                        </span>
+                        <span
+                          className={`text-right shrink-0 tabular-nums ${
+                            line.quote.status === 'fixed' ? 'text-[#F5F5F3]' : 'text-[#FDE68A]'
+                          }`}
+                        >
+                          {line.quote.status === 'fixed'
+                            ? formatUsdAmount(line.quote.amountUsd * line.quantity)
+                            : line.quote.status === 'custom_quote'
+                              ? 'Custom quote required'
+                              : 'Unavailable'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between text-sm border-t border-[#262624] pt-3">
+                    <span className="text-[#9A9A95]">Estimated Total</span>
+                    <span className="font-medium text-[#F5F5F3] tabular-nums text-right">
+                      {hasMissingShippingProfile
+                        ? 'Shipping profile required'
+                        : hasCustomQuote
+                          ? 'Custom shipping quote required'
+                          : missingLocalPrice
+                            ? 'Enquiry'
+                            : currency === 'NGN'
+                              ? `${artworkSubtotalDisplay} + ${shippingTotalDisplay} shipping`
+                              : formatUsdAmount(artworkTotalUsd + shippingTotalUsd)}
+                    </span>
+                  </div>
+
+                  {currency === 'NGN' && !hasCustomQuote && !hasMissingShippingProfile && (
+                    <p className="text-[11px] text-[#7A7A76] leading-relaxed">
+                      Shipping is quoted in USD and shown separately from the Nigeria local price.
+                      Final conversion is confirmed by the studio on the invoice.
+                    </p>
+                  )}
+
+                  {hasMissingShippingProfile && (
+                    <p className="text-xs text-[#FCA5A5] leading-relaxed">
+                      One or more works do not have a valid shipping profile, so an acquisition
+                      request cannot be submitted for them.
+                    </p>
+                  )}
+
                   <button
                     type="submit"
-                    className="w-full min-h-[44px] bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium py-3 px-4 hover:bg-white transition-colors"
+                    disabled={hasMissingShippingProfile}
+                    className="w-full min-h-[44px] bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium py-3 px-4 hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Generate Acquisition Request
                   </button>

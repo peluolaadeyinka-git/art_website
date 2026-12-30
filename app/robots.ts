@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: '/images/',
+        disallow: ['/images/', '/manage', '/api/manage/'],
       },
       // Discourage common AI/scraping bots from harvesting site content and images.
       { userAgent: 'GPTBot', disallow: '/' },

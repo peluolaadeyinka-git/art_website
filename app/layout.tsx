@@ -11,6 +11,7 @@ import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { TermsConsentProvider } from '@/components/TermsConsentProvider';
 import { ARTIST_PROFILE } from '@/data/artist';
 import { TERMS_CONSENT_COOKIE, hasAcceptedTerms } from '@/lib/consent';
+import { getManagedState } from '@/lib/managed-store';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -70,6 +71,7 @@ export default async function RootLayout({
     headerStore.get('x-country-code') ||
     null;
   const termsAccepted = hasAcceptedTerms(cookieStore.get(TERMS_CONSENT_COOKIE)?.value);
+  const managedState = await getManagedState();
   const socialUrls = ARTIST_PROFILE.socialLinks
     .map((social) => social.url)
     .filter((url): url is string => Boolean(url));
@@ -116,7 +118,10 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
         <CurrencyProvider countryCode={countryCode}>
-          <CartProvider>
+          <CartProvider
+            catalog={managedState.artworks}
+            shippingProfiles={managedState.profiles}
+          >
             <TermsConsentProvider initialAccepted={termsAccepted}>
               <SiteHeader />
               <main className="flex-1">{children}</main>

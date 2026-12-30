@@ -8,7 +8,9 @@ import React, {
   useMemo,
   useSyncExternalStore,
 } from 'react';
-import { Artwork } from '@/data/artworks';
+import { ARTWORKS, Artwork } from '@/data/artworks';
+import { getArtworkShippingProfile } from '@/lib/shipping-rates';
+import type { ShippingProfile } from '@/lib/shipping-types';
 
 export interface CartItem {
   artwork: Artwork;
@@ -27,6 +29,10 @@ interface CartContextValue {
   totalCount: number;
   subtotalUsd: number;
   isHydrated: boolean;
+  /** Same source of truth as /manage and the public shop. */
+  catalog: Artwork[];
+  shippingProfiles: ShippingProfile[];
+  getShippingProfile: (artwork: Artwork) => ShippingProfile | null;
 }
 
 const STORAGE_KEY = 'artist_studio_collector_bag_v1';
@@ -69,7 +75,15 @@ function subscribeHydrated() {
   return () => {};
 }
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({
+  children,
+  catalog = ARTWORKS,
+  shippingProfiles = [],
+}: {
+  children: React.ReactNode;
+  catalog?: Artwork[];
+  shippingProfiles?: ShippingProfile[];
+}) {
   const rawSnapshot = useSyncExternalStore(
     subscribeToBag,
     getBagSnapshot,
@@ -94,8 +108,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
 
+  const getShippingProfile = useCallback(
+    (artwork: Artwork) => getArtworkShippingProfile(artwork, shippingProfiles),
+    [shippingProfiles],
+  );
+
   const addItem = useCallback((artwork: Artwork) => {
     if (!artwork.forSale || artwork.priceUsd === null) return;
+    // An artwork without a valid active shipping profile cannot be purchased or invoiced.
+    if (!getShippingProfile(artwork)) return;
     let current: CartItem[] = [];
     try {
       const parsed = JSON.parse(getBagSnapshot());
@@ -120,7 +141,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
     writeBagSnapshot(next);
     setIsOpen(true);
-  }, []);
+  }, [getShippingProfile]);
 
   const removeItem = useCallback((artworkId: string) => {
     let current: CartItem[] = [];
@@ -178,6 +199,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         totalCount,
         subtotalUsd,
         isHydrated,
+        catalog,
+        shippingProfiles,
+        getShippingProfile,
       }}
     >
       {children}

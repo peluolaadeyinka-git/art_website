@@ -91,17 +91,17 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
   },
 ];
 
-export function ShopClient() {
+export function ShopClient({ artworks = ARTWORKS }: { artworks?: Artwork[] }) {
   const [category, setCategory] = useState<ShopCategory>('All');
   const [format, setFormat] = useState<ShopFormat>('All Formats');
   const [medium, setMedium] = useState<ShopMedium>('All Mediums');
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
-  const { items, addItem, openCart, totalCount, isHydrated } = useCart();
+  const { items, addItem, openCart, totalCount, isHydrated, getShippingProfile } = useCart();
   const { formatArtworkPrice } = useCurrency();
 
   const availableWorks = useMemo(() => {
-    return ARTWORKS.filter((work) => work.forSale);
-  }, []);
+    return artworks.filter((work) => work.forSale && work.published !== false);
+  }, [artworks]);
 
   const matchesCategory = (work: Artwork, selected: ShopCategory) => {
     if (selected === 'All') return true;
@@ -344,6 +344,7 @@ export function ShopClient() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-14 items-start">
           {filteredWorks.map((work) => {
             const added = isHydrated && isInBag(work.id);
+            const hasShippingProfile = Boolean(getShippingProfile(work));
             return (
               <article
                 key={work.id}
@@ -405,14 +406,14 @@ export function ShopClient() {
                     <AvailabilityTag status={work.availability} className="mt-1.5" />
                   </div>
 
-                  {work.availability === 'Sold' ? (
+                  {work.availability === 'Sold' || !hasShippingProfile ? (
                     <button
                       type="button"
                       disabled
                       className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] border border-[#2E2E2B] bg-[#1C1C1A] text-[#6A6A65] text-[11px] uppercase tracking-[0.12em] font-medium cursor-not-allowed whitespace-nowrap shrink-0"
                     >
                       <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      <span>Add to Bag</span>
+                      <span>{!hasShippingProfile ? 'Shipping Setup Required' : 'Add to Bag'}</span>
                     </button>
                   ) : added && work.isUniqueOriginal ? (
                     <button

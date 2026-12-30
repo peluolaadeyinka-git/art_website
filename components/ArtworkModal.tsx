@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, ShoppingBag } from 'lucide-react';
 import { Artwork, getArtworkImages } from '@/data/artworks';
+import { calculateShippingQuote } from '@/lib/shipping-rates';
+import { countryName } from '@/lib/shipping-countries';
 import { AvailabilityTag } from '@/components/AvailabilityTag';
 import { GalleryImage } from '@/components/GalleryImage';
 import { useCart } from '@/components/CartProvider';
@@ -19,8 +21,9 @@ interface ArtworkModalProps {
 export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkModalProps) {
   const [imageIndex, setImageIndex] = useState(0);
   const [zoomedId, setZoomedId] = useState<string | null>(null);
-  const { addItem } = useCart();
-  const { formatArtworkPrice, isNigeria } = useCurrency();
+  const { addItem, getShippingProfile } = useCart();
+  const { formatArtworkPrice, formatUsdAmount, isNigeria, countryCode } = useCurrency();
+  const shippingProfile = artwork ? getShippingProfile(artwork) : null;
   const zoomed = Boolean(artwork && zoomedId === artwork.id);
   const images = artwork ? getArtworkImages(artwork) : [];
   const imageCount = images.length;
@@ -65,6 +68,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
   const currentIndex = artworks.findIndex((a) => a.id === artwork.id);
   const safeImageIndex = imageCount > 0 ? imageIndex % imageCount : 0;
   const activeImage = images[safeImageIndex] ?? artwork.image;
+  const shippingQuote = calculateShippingQuote(shippingProfile, countryCode);
 
   const showPrevImage = () => {
     if (imageCount < 2) return;
@@ -265,6 +269,31 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
                   <dd className="col-span-2 text-[#B8B8B3]">{artwork.shippingNote}</dd>
                 </div>
               )}
+              {artwork.forSale && (
+                <div className="py-3 grid grid-cols-3 gap-4">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">
+                    Shipping
+                  </dt>
+                  <dd className="col-span-2 text-[#B8B8B3] space-y-1">
+                    <p className="tabular-nums">
+                      {shippingQuote.status === 'fixed'
+                        ? `${formatUsdAmount(shippingQuote.amountUsd)} to ${countryName(countryCode)}`
+                        : shippingQuote.status === 'custom_quote'
+                          ? 'Custom shipping quotation required'
+                          : 'Shipping profile not configured'}
+                    </p>
+                    {shippingQuote.status !== 'unavailable' && (
+                      <p className="text-[11px] text-[#7A7A76]">
+                        {shippingProfile?.name} · {shippingQuote.scope === 'country'
+                          ? 'Country rate'
+                          : shippingQuote.scope === 'region'
+                            ? 'Regional rate'
+                            : 'Rest of World rate'}
+                      </p>
+                    )}
+                  </dd>
+                </div>
+              )}
             </dl>
           </div>
 
@@ -286,7 +315,10 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
-              {artwork.forSale && artwork.priceUsd !== null && artwork.availability !== 'Sold' && (
+              {artwork.forSale &&
+                artwork.priceUsd !== null &&
+                artwork.availability !== 'Sold' &&
+                shippingProfile && (
                 <button
                   type="button"
                   onClick={() => {
