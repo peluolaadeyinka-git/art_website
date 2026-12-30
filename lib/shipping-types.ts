@@ -1,22 +1,4 @@
-import type { Artwork } from '@/data/artworks';
 import type { ShippingRegionId } from '@/lib/shipping-countries';
-
-/**
- * Managed artwork records extend the existing public Artwork shape so the shop,
- * cart, gallery and management page all use the same fields and conventions.
- */
-export interface ManagedArtwork extends Artwork {
-  /** ID of the shipping profile assigned to this artwork (one profile per artwork). */
-  shippingProfileId: string | null;
-  /** When false, the work is hidden from the public shop. */
-  published: boolean;
-  /** Structured dimension fields used by the management form. */
-  dimensionUnit?: 'in' | 'cm';
-  height?: number | null;
-  width?: number | null;
-  createdAt: string;
-  updatedAt: string;
-}
 
 export type DestinationScope = 'country' | 'region' | 'rest_of_world';
 
@@ -41,43 +23,6 @@ export interface ShippingProfile {
   rates: DestinationRate[];
   createdAt: string;
   updatedAt: string;
-}
-
-export interface ManagedData {
-  artworks: ManagedArtwork[];
-  profiles: ShippingProfile[];
-}
-
-export interface ManageState extends ManagedData {
-  configured: boolean;
-  storageMessage: string | null;
-}
-
-export interface ArtworkFormValues {
-  id?: string;
-  catalogCode: string;
-  title: string;
-  description: string;
-  category: Artwork['category'];
-  medium: string;
-  height: string;
-  width: string;
-  dimensionUnit: 'in' | 'cm';
-  dimensionsText: string;
-  year: string;
-  availability: Artwork['availability'];
-  forSale: boolean;
-  published: boolean;
-  isUniqueOriginal: boolean;
-  priceUsd: string;
-  priceNgn: string;
-  priceDisplayNote: string;
-  editionInfo: string;
-  framingNote: string;
-  shippingNote: string;
-  imageAlt: string;
-  aspect: 'portrait' | 'landscape';
-  shippingProfileId: string;
 }
 
 export interface ProfileFormValues {

@@ -12,6 +12,7 @@ import { TermsConsentProvider } from '@/components/TermsConsentProvider';
 import { ARTIST_PROFILE } from '@/data/artist';
 import { TERMS_CONSENT_COOKIE, hasAcceptedTerms } from '@/lib/consent';
 import { getManagedState } from '@/lib/managed-store';
+import { shopArtworksFromState } from '@/lib/shop-view';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -72,6 +73,7 @@ export default async function RootLayout({
     null;
   const termsAccepted = hasAcceptedTerms(cookieStore.get(TERMS_CONSENT_COOKIE)?.value);
   const managedState = await getManagedState();
+  const shopArtworks = shopArtworksFromState(managedState);
   const socialUrls = ARTIST_PROFILE.socialLinks
     .map((social) => social.url)
     .filter((url): url is string => Boolean(url));
@@ -119,7 +121,7 @@ export default async function RootLayout({
         />
         <CurrencyProvider countryCode={countryCode}>
           <CartProvider
-            catalog={managedState.artworks}
+            shopArtworks={shopArtworks}
             shippingProfiles={managedState.profiles}
           >
             <TermsConsentProvider initialAccepted={termsAccepted}>

@@ -2,14 +2,13 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ImageOff, Loader2, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
-import { nextCatalogCode } from '@/lib/artwork-form';
 import {
   ARTWORK_AVAILABILITIES,
   ARTWORK_CATEGORIES,
+  blankCatalogueForm,
+  formValuesFromCatalogue,
 } from '@/lib/artwork-form';
-import { isActiveShippingProfile } from '@/lib/shipping-rates';
-import type { ArtworkFormValues, ManagedArtwork, ShippingProfile } from '@/lib/shipping-types';
-import { SearchableSelect } from '@/components/manage/SearchableSelect';
+import type { CatalogueArtwork, CatalogueFormValues, ShopArtwork } from '@/lib/managed-types';
 import {
   DANGER_BUTTON,
   INPUT_CLASS,
@@ -20,9 +19,9 @@ import {
   SectionHeading,
 } from '@/components/manage/ui';
 
-interface ArtworkManagerProps {
-  artworks: ManagedArtwork[];
-  profiles: ShippingProfile[];
+interface CatalogueManagerProps {
+  catalogue: CatalogueArtwork[];
+  shopArtworks: ShopArtwork[];
   configured: boolean;
   onRefresh: () => Promise<void>;
   onNotify: (tone: 'success' | 'error' | 'info', message: string) => void;
@@ -31,53 +30,23 @@ interface ArtworkManagerProps {
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 const MAX_BYTES = 10 * 1024 * 1024;
 
-function blankForm(artworks: ManagedArtwork[]): ArtworkFormValues {
-  return {
-    catalogCode: nextCatalogCode(artworks),
-    title: '',
-    description: '',
-    category: 'Painting',
-    medium: '',
-    height: '',
-    width: '',
-    dimensionUnit: 'in',
-    dimensionsText: '',
-    year: '',
-    availability: 'Available',
-    forSale: true,
-    published: true,
-    isUniqueOriginal: true,
-    priceUsd: '',
-    priceNgn: '',
-    priceDisplayNote: '',
-    editionInfo: '',
-    framingNote: '',
-    shippingNote: '',
-    imageAlt: '',
-    aspect: 'portrait',
-    shippingProfileId: '',
-  };
-}
-
-function formToPayload(form: ArtworkFormValues, image: string) {
+function formToPayload(form: CatalogueFormValues, image: string) {
   return {
     ...form,
     height: form.height === '' ? null : Number(form.height),
     width: form.width === '' ? null : Number(form.width),
-    priceUsd: form.priceUsd === '' ? null : Number(form.priceUsd),
-    priceNgn: form.priceNgn === '' ? null : Number(form.priceNgn),
     image,
   };
 }
 
-export function ArtworkManager({
-  artworks,
-  profiles,
+export function CatalogueManager({
+  catalogue,
+  shopArtworks,
   configured,
   onRefresh,
   onNotify,
-}: ArtworkManagerProps) {
-  const [form, setForm] = useState<ArtworkFormValues>(() => blankForm(artworks));
+}: CatalogueManagerProps) {
+  const [form, setForm] = useState<CatalogueFormValues>(() => blankCatalogueForm(catalogue));
   const [editingId, setEditingId] = useState<string | null>(null);
   const [existingImage, setExistingImage] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -93,38 +62,25 @@ export function ArtworkManager({
     };
   }, [previewUrl]);
 
-  const activeProfiles = useMemo(
-    () => profiles.filter(isActiveShippingProfile),
-    [profiles],
-  );
-  const profileOptions = useMemo(
-    () =>
-      activeProfiles.map((profile) => ({
-        value: profile.id,
-        label: profile.name,
-        sublabel: profile.description || undefined,
-      })),
-    [activeProfiles],
-  );
-  const profileById = useMemo(
-    () => new Map(profiles.map((profile) => [profile.id, profile])),
-    [profiles],
+  const shopIds = useMemo(
+    () => new Set(shopArtworks.map((work) => work.catalogueId)),
+    [shopArtworks],
   );
 
-  const filteredArtworks = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return artworks;
-    return artworks.filter((work) =>
-      [work.title, work.catalogCode, work.medium, work.category]
+    if (!q) return catalogue;
+    return catalogue.filter((work) =>
+      [work.title, work.catalogCode, work.medium, work.category, work.year]
         .join(' ')
         .toLowerCase()
         .includes(q),
     );
-  }, [artworks, search]);
+  }, [catalogue, search]);
 
-  const update = <K extends keyof ArtworkFormValues>(
+  const update = <K extends keyof CatalogueFormValues>(
     key: K,
-    value: ArtworkFormValues[K],
+    value: CatalogueFormValues[K],
   ) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
@@ -135,36 +91,11 @@ export function ArtworkManager({
     setPreviewUrl(null);
   };
 
-  const startEdit = (work: ManagedArtwork) => {
+  const startEdit = (work: CatalogueArtwork) => {
     clearImageSelection();
     setEditingId(work.id);
     setExistingImage(work.image);
-    setForm({
-      id: work.id,
-      catalogCode: work.catalogCode,
-      title: work.title,
-      description: work.description,
-      category: work.category,
-      medium: work.medium,
-      height: work.height != null ? String(work.height) : '',
-      width: work.width != null ? String(work.width) : '',
-      dimensionUnit: work.dimensionUnit ?? 'in',
-      dimensionsText: work.dimensions || '',
-      year: work.year,
-      availability: work.availability,
-      forSale: work.forSale,
-      published: work.published,
-      isUniqueOriginal: work.isUniqueOriginal,
-      priceUsd: work.priceUsd != null ? String(work.priceUsd) : '',
-      priceNgn: work.priceNgn != null ? String(work.priceNgn) : '',
-      priceDisplayNote: work.priceDisplayNote,
-      editionInfo: work.editionInfo,
-      framingNote: work.framingNote,
-      shippingNote: work.shippingNote,
-      imageAlt: work.imageAlt,
-      aspect: work.aspect,
-      shippingProfileId: work.shippingProfileId ?? '',
-    });
+    setForm(formValuesFromCatalogue(work));
     setError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -173,7 +104,7 @@ export function ArtworkManager({
     clearImageSelection();
     setEditingId(null);
     setExistingImage('');
-    setForm(blankForm(artworks));
+    setForm(blankCatalogueForm(catalogue));
     setError(null);
   };
 
@@ -210,12 +141,6 @@ export function ArtworkManager({
       setError('Upload an artwork image before saving.');
       return;
     }
-    if (form.forSale && form.published && !form.shippingProfileId) {
-      setError(
-        'Assign an active shipping profile before publishing this artwork for sale. Create one in the Shipping Profile Management section below if none exists.',
-      );
-      return;
-    }
 
     setBusy(true);
     try {
@@ -224,19 +149,24 @@ export function ArtworkManager({
       if (selectedFile) body.append('image', selectedFile);
 
       const url = editingId
-        ? `/api/manage/artworks/${encodeURIComponent(editingId)}`
-        : '/api/manage/artworks';
+        ? `/api/manage/catalogue/${encodeURIComponent(editingId)}`
+        : '/api/manage/catalogue';
       const response = await fetch(url, {
         method: editingId ? 'PUT' : 'POST',
         body,
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to save artwork.');
+      if (!response.ok) throw new Error(result.error || 'Unable to save catalogue artwork.');
       await onRefresh();
       resetForm();
-      onNotify('success', editingId ? 'Artwork listing updated.' : 'Artwork listing created.');
+      onNotify(
+        'success',
+        editingId
+          ? 'Catalogue artwork updated. Shop listings referencing it inherit the updated details.'
+          : 'Artwork added to the catalogue. It is not listed in the shop until selected in Shop Management.',
+      );
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to save artwork.';
+      const message = err instanceof Error ? err.message : 'Unable to save catalogue artwork.';
       setError(message);
       onNotify('error', message);
     } finally {
@@ -244,21 +174,21 @@ export function ArtworkManager({
     }
   };
 
-  const handleDelete = async (work: ManagedArtwork) => {
+  const handleDelete = async (work: CatalogueArtwork) => {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/manage/artworks/${encodeURIComponent(work.id)}`, {
+      const response = await fetch(`/api/manage/catalogue/${encodeURIComponent(work.id)}`, {
         method: 'DELETE',
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to delete artwork.');
+      if (!response.ok) throw new Error(result.error || 'Unable to delete catalogue artwork.');
       if (editingId === work.id) resetForm();
       setConfirmDeleteId(null);
       await onRefresh();
-      onNotify('success', `Deleted "${work.title}".`);
+      onNotify('success', `Deleted "${work.title}" from the catalogue.`);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to delete artwork.';
+      const message = err instanceof Error ? err.message : 'Unable to delete catalogue artwork.';
       setError(message);
       onNotify('error', message);
     } finally {
@@ -269,24 +199,24 @@ export function ArtworkManager({
   const displayedImage = previewUrl || existingImage;
 
   return (
-    <section id="artwork-listings" className="space-y-10 scroll-mt-20">
+    <section id="artwork-catalogue" className="space-y-10 scroll-mt-20">
       <SectionHeading
-        eyebrow="Section 01"
-        title="Artwork Listings"
-        description="Create and maintain the same artwork records shown in the public shop. Prices are stored in USD with an optional Nigeria NGN price; visitor currency conversion is handled automatically by the existing website."
+        eyebrow="Section 01 · Artwork Catalogue"
+        title="Artwork Catalogue"
+        description="The artist's complete body of work shown across the gallery and portfolio. This section documents titles, descriptions, mediums, dimensions, dates and images only — no prices, shipping profiles or shop publication settings. Adding a work here never makes it available in the shop."
       />
 
-      {/* Create / Edit Form */}
+      {/* Create / Edit Catalogue Form */}
       <div className="border border-[#2A2A28] bg-[#141413] p-6 md:p-8 space-y-7">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2A2A28] pb-5">
           <div>
             <h3 className="text-lg font-light uppercase tracking-wide text-[#F5F5F3]">
-              {editingId ? 'Edit Artwork Listing' : 'Add New Artwork'}
+              {editingId ? 'Edit Catalogue Artwork' : 'Add Artwork to Catalogue'}
             </h3>
             <p className="text-xs text-[#8E8E8A] mt-1">
               {editingId
-                ? 'Updates the existing artwork record and keeps its assigned shipping profile.'
-                : 'Upload an image, enter the catalogue details and assign a shipping profile.'}
+                ? 'Updates the catalogue record used across the gallery and portfolio. Sales details remain separate in Shop Management.'
+                : 'Document a new work with its image and catalogue information only.'}
             </p>
           </div>
           {editingId && (
@@ -321,27 +251,21 @@ export function ArtworkManager({
                   )}
                 </div>
                 <input
-                  id="artwork-image-upload"
+                  id="catalogue-image-upload"
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/avif"
                   onChange={onFileChange}
                   className="block w-full text-xs text-[#9A9A95] file:mr-3 file:px-3 file:py-2 file:border file:border-[#383835] file:bg-[#181816] file:text-[#F5F5F3] file:text-[11px] file:uppercase file:tracking-[0.1em] file:cursor-pointer hover:file:bg-[#222220]"
                 />
                 <div className="flex flex-wrap items-center gap-2">
-                  <label
-                    htmlFor="artwork-image-upload"
-                    className={SECONDARY_BUTTON}
-                  >
+                  <label htmlFor="catalogue-image-upload" className={SECONDARY_BUTTON}>
                     <Upload className="w-3.5 h-3.5" />
-                    {selectedFile ? 'Replace Image' : existingImage ? 'Replace Image' : 'Choose Image'}
+                    {existingImage ? 'Replace Image' : 'Choose Image'}
                   </label>
                   {selectedFile && (
                     <button
                       type="button"
-                      onClick={() => {
-                        clearImageSelection();
-                        if (!existingImage) setPreviewUrl(null);
-                      }}
+                      onClick={clearImageSelection}
                       className={SECONDARY_BUTTON}
                     >
                       <X className="w-3.5 h-3.5" />
@@ -355,12 +279,12 @@ export function ArtworkManager({
               </div>
             </div>
 
-            {/* Core Metadata */}
+            {/* Catalogue Metadata */}
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5 content-start">
               <div className="sm:col-span-2">
-                <label htmlFor="art-title" className={LABEL_CLASS}>Artwork Title *</label>
+                <label htmlFor="cat-title" className={LABEL_CLASS}>Artwork Title *</label>
                 <input
-                  id="art-title"
+                  id="cat-title"
                   className={INPUT_CLASS}
                   value={form.title}
                   onChange={(e) => update('title', e.target.value)}
@@ -370,9 +294,9 @@ export function ArtworkManager({
               </div>
 
               <div>
-                <label htmlFor="art-catalog" className={LABEL_CLASS}>Catalog Code</label>
+                <label htmlFor="cat-catalog" className={LABEL_CLASS}>Catalog Code</label>
                 <input
-                  id="art-catalog"
+                  id="cat-catalog"
                   className={INPUT_CLASS}
                   value={form.catalogCode}
                   onChange={(e) => update('catalogCode', e.target.value)}
@@ -381,13 +305,13 @@ export function ArtworkManager({
               </div>
 
               <div>
-                <label htmlFor="art-category" className={LABEL_CLASS}>Category</label>
+                <label htmlFor="cat-category" className={LABEL_CLASS}>Category</label>
                 <select
-                  id="art-category"
+                  id="cat-category"
                   className={INPUT_CLASS}
                   value={form.category}
                   onChange={(e) =>
-                    update('category', e.target.value as ArtworkFormValues['category'])
+                    update('category', e.target.value as CatalogueFormValues['category'])
                   }
                 >
                   {ARTWORK_CATEGORIES.map((category) => (
@@ -397,9 +321,9 @@ export function ArtworkManager({
               </div>
 
               <div className="sm:col-span-2">
-                <label htmlFor="art-medium" className={LABEL_CLASS}>Medium / Material</label>
+                <label htmlFor="cat-medium" className={LABEL_CLASS}>Medium / Material</label>
                 <input
-                  id="art-medium"
+                  id="cat-medium"
                   className={INPUT_CLASS}
                   value={form.medium}
                   onChange={(e) => update('medium', e.target.value)}
@@ -408,9 +332,9 @@ export function ArtworkManager({
               </div>
 
               <div>
-                <label htmlFor="art-height" className={LABEL_CLASS}>Height</label>
+                <label htmlFor="cat-height" className={LABEL_CLASS}>Height</label>
                 <input
-                  id="art-height"
+                  id="cat-height"
                   type="number"
                   min="0"
                   step="any"
@@ -421,9 +345,9 @@ export function ArtworkManager({
                 />
               </div>
               <div>
-                <label htmlFor="art-width" className={LABEL_CLASS}>Width</label>
+                <label htmlFor="cat-width" className={LABEL_CLASS}>Width</label>
                 <input
-                  id="art-width"
+                  id="cat-width"
                   type="number"
                   min="0"
                   step="any"
@@ -435,9 +359,9 @@ export function ArtworkManager({
               </div>
 
               <div>
-                <label htmlFor="art-unit" className={LABEL_CLASS}>Dimension Unit</label>
+                <label htmlFor="cat-unit" className={LABEL_CLASS}>Dimension Unit</label>
                 <select
-                  id="art-unit"
+                  id="cat-unit"
                   className={INPUT_CLASS}
                   value={form.dimensionUnit}
                   onChange={(e) =>
@@ -449,9 +373,9 @@ export function ArtworkManager({
                 </select>
               </div>
               <div>
-                <label htmlFor="art-year" className={LABEL_CLASS}>Year Created</label>
+                <label htmlFor="cat-year" className={LABEL_CLASS}>Year Created</label>
                 <input
-                  id="art-year"
+                  id="cat-year"
                   className={INPUT_CLASS}
                   value={form.year}
                   onChange={(e) => update('year', e.target.value)}
@@ -460,63 +384,29 @@ export function ArtworkManager({
               </div>
 
               <div className="sm:col-span-2">
-                <label htmlFor="art-dimensions-text" className={LABEL_CLASS}>
+                <label htmlFor="cat-dimensions-text" className={LABEL_CLASS}>
                   Dimensions Text (optional override for legacy phrasing)
                 </label>
                 <input
-                  id="art-dimensions-text"
+                  id="cat-dimensions-text"
                   className={INPUT_CLASS}
                   value={form.dimensionsText}
                   onChange={(e) => update('dimensionsText', e.target.value)}
                   placeholder="Used only when height and width are blank"
                 />
               </div>
-
-              <div>
-                <label htmlFor="art-price-usd" className={LABEL_CLASS}>Price (USD) *</label>
-                <input
-                  id="art-price-usd"
-                  type="number"
-                  min="0"
-                  step="any"
-                  className={INPUT_CLASS}
-                  value={form.priceUsd}
-                  onChange={(e) => update('priceUsd', e.target.value)}
-                  placeholder="Base price in USD"
-                  required={form.forSale && form.published}
-                />
-              </div>
-              <div>
-                <label htmlFor="art-price-ngn" className={LABEL_CLASS}>
-                  Nigeria Price (NGN, optional)
-                </label>
-                <input
-                  id="art-price-ngn"
-                  type="number"
-                  min="0"
-                  step="any"
-                  className={INPUT_CLASS}
-                  value={form.priceNgn}
-                  onChange={(e) => update('priceNgn', e.target.value)}
-                  placeholder="Shown to visitors in Nigeria"
-                />
-              </div>
             </div>
           </div>
 
-          {/* Publication, Shipping & Additional Details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 border-t border-[#2A2A28] pt-7">
             <div>
-              <label htmlFor="art-availability" className={LABEL_CLASS}>Availability</label>
+              <label htmlFor="cat-availability" className={LABEL_CLASS}>Catalogue Status</label>
               <select
-                id="art-availability"
+                id="cat-availability"
                 className={INPUT_CLASS}
                 value={form.availability}
                 onChange={(e) =>
-                  update(
-                    'availability',
-                    e.target.value as ArtworkFormValues['availability'],
-                  )
+                  update('availability', e.target.value as CatalogueFormValues['availability'])
                 }
               >
                 {ARTWORK_AVAILABILITIES.map((status) => (
@@ -526,9 +416,9 @@ export function ArtworkManager({
             </div>
 
             <div>
-              <label htmlFor="art-aspect" className={LABEL_CLASS}>Card Aspect</label>
+              <label htmlFor="cat-aspect" className={LABEL_CLASS}>Card Aspect</label>
               <select
-                id="art-aspect"
+                id="cat-aspect"
                 className={INPUT_CLASS}
                 value={form.aspect}
                 onChange={(e) =>
@@ -541,71 +431,24 @@ export function ArtworkManager({
             </div>
 
             <div className="space-y-3">
-              <span className={LABEL_CLASS}>Publication Controls</span>
-              <div className="space-y-2 text-xs text-[#B8B8B3]">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.forSale}
-                    onChange={(e) => update('forSale', e.target.checked)}
-                    className="accent-[#F5F5F3]"
-                  />
-                  List in public shop (for sale)
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.published}
-                    onChange={(e) => update('published', e.target.checked)}
-                    className="accent-[#F5F5F3]"
-                  />
-                  Published (visible in shop)
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.isUniqueOriginal}
-                    onChange={(e) => update('isUniqueOriginal', e.target.checked)}
-                    className="accent-[#F5F5F3]"
-                  />
-                  Unique original (1 of 1)
-                </label>
-              </div>
-            </div>
-
-            <div className="sm:col-span-2 lg:col-span-3">
-              <label htmlFor="art-shipping-profile" className={LABEL_CLASS}>
-                Shipping Profile Assignment {form.forSale && form.published ? '*' : '(optional)'}
-              </label>
-              {activeProfiles.length === 0 ? (
-                <Notice tone="warning">
-                  No active shipping profiles exist yet. Create one in the{' '}
-                  <a href="#shipping-profiles" className="underline underline-offset-4">
-                    Shipping Profile Management
-                  </a>{' '}
-                  section below before publishing an artwork for sale.
-                </Notice>
-              ) : (
-                <SearchableSelect
-                  id="art-shipping-profile"
-                  options={profileOptions}
-                  value={form.shippingProfileId}
-                  onChange={(value) => update('shippingProfileId', value)}
-                  placeholder="Search shipping profiles…"
-                  emptyMessage="No matching shipping profile"
+              <span className={LABEL_CLASS}>Catalogue Flag</span>
+              <label className="flex items-center gap-2 text-xs text-[#B8B8B3] cursor-pointer pt-2">
+                <input
+                  type="checkbox"
+                  checked={form.isUniqueOriginal}
+                  onChange={(e) => update('isUniqueOriginal', e.target.checked)}
+                  className="accent-[#F5F5F3]"
                 />
-              )}
-              <p className="text-[11px] text-[#7A7A76] mt-2">
-                An artwork listed for sale requires an active profile. Changing a profile&apos;s rates immediately updates every assigned artwork.
-              </p>
+                Unique original (1 of 1)
+              </label>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 border-t border-[#2A2A28] pt-7">
             <div className="sm:col-span-2">
-              <label htmlFor="art-description" className={LABEL_CLASS}>Description</label>
+              <label htmlFor="cat-description" className={LABEL_CLASS}>Description</label>
               <textarea
-                id="art-description"
+                id="cat-description"
                 rows={4}
                 className={INPUT_CLASS}
                 value={form.description}
@@ -614,53 +457,13 @@ export function ArtworkManager({
               />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="art-image-alt" className={LABEL_CLASS}>Image Alt Text</label>
+              <label htmlFor="cat-image-alt" className={LABEL_CLASS}>Image Alt Text</label>
               <input
-                id="art-image-alt"
+                id="cat-image-alt"
                 className={INPUT_CLASS}
                 value={form.imageAlt}
                 onChange={(e) => update('imageAlt', e.target.value)}
                 placeholder="Defaults to the artwork title"
-              />
-            </div>
-            <div>
-              <label htmlFor="art-edition" className={LABEL_CLASS}>Edition Info</label>
-              <input
-                id="art-edition"
-                className={INPUT_CLASS}
-                value={form.editionInfo}
-                onChange={(e) => update('editionInfo', e.target.value)}
-                placeholder="e.g. Edition of 25, signed"
-              />
-            </div>
-            <div>
-              <label htmlFor="art-price-note" className={LABEL_CLASS}>Price Display Note</label>
-              <input
-                id="art-price-note"
-                className={INPUT_CLASS}
-                value={form.priceDisplayNote}
-                onChange={(e) => update('priceDisplayNote', e.target.value)}
-                placeholder="Shown under the price in the detail view"
-              />
-            </div>
-            <div>
-              <label htmlFor="art-framing" className={LABEL_CLASS}>Framing Note</label>
-              <input
-                id="art-framing"
-                className={INPUT_CLASS}
-                value={form.framingNote}
-                onChange={(e) => update('framingNote', e.target.value)}
-                placeholder="Shown to visitors in Nigeria"
-              />
-            </div>
-            <div>
-              <label htmlFor="art-shipping-note" className={LABEL_CLASS}>Shipping Note</label>
-              <input
-                id="art-shipping-note"
-                className={INPUT_CLASS}
-                value={form.shippingNote}
-                onChange={(e) => update('shippingNote', e.target.value)}
-                placeholder="Shown to international visitors"
               />
             </div>
           </div>
@@ -668,7 +471,7 @@ export function ArtworkManager({
           <div className="flex flex-wrap items-center gap-3 border-t border-[#2A2A28] pt-6">
             <button type="submit" disabled={busy || !configured} className={PRIMARY_BUTTON}>
               {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-              {editingId ? 'Update Artwork' : 'Save Artwork'}
+              {editingId ? 'Update Catalogue Artwork' : 'Add to Catalogue'}
             </button>
             {editingId && (
               <button type="button" onClick={resetForm} className={SECONDARY_BUTTON}>
@@ -684,30 +487,28 @@ export function ArtworkManager({
         </form>
       </div>
 
-      {/* Existing Artwork List */}
+      {/* Catalogue List */}
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h3 className="text-lg font-light uppercase tracking-wide text-[#F5F5F3]">
-            Existing Artwork Listings ({artworks.length})
+            Catalogue Artworks ({catalogue.length})
           </h3>
           <input
             type="search"
-            aria-label="Search existing artworks"
+            aria-label="Search catalogue artworks"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full sm:w-72 px-3 py-2 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
-            placeholder="Search title, code or medium…"
+            placeholder="Search title, code, medium or year…"
           />
         </div>
 
-        {filteredArtworks.length === 0 ? (
-          <Notice tone="info">No artworks match your search.</Notice>
+        {filtered.length === 0 ? (
+          <Notice tone="info">No catalogue artworks match your search.</Notice>
         ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            {filteredArtworks.map((work) => {
-              const profile = profileById.get(work.shippingProfileId ?? '');
-              const validProfile = isActiveShippingProfile(profile);
-              const missingRequiredProfile = work.forSale && work.published && !validProfile;
+            {filtered.map((work) => {
+              const inShop = shopIds.has(work.id);
               return (
                 <article
                   key={work.id}
@@ -731,37 +532,36 @@ export function ArtworkManager({
                       <span>·</span>
                       <span>{work.category}</span>
                       <span>·</span>
-                      <span className={work.published ? 'text-[#BBF7D0]' : 'text-[#FDE68A]'}>
-                        {work.published ? 'Published' : 'Hidden'}
-                      </span>
-                      <span>·</span>
                       <span>{work.availability}</span>
+                      {work.year && (
+                        <>
+                          <span>·</span>
+                          <span>{work.year}</span>
+                        </>
+                      )}
+                      {inShop && (
+                        <span className="border border-[#2F5D3A] text-[#BBF7D0] px-1.5 py-0.5">
+                          In Shop
+                        </span>
+                      )}
                     </div>
                     <h4 className="text-sm font-normal uppercase tracking-wide text-[#F5F5F3] truncate">
                       {work.title}
                     </h4>
-                    <p className="text-xs text-[#9A9A95] tabular-nums">
-                      {work.priceUsd != null ? `$${work.priceUsd} USD` : 'Price on enquiry'}
-                      {work.priceNgn != null ? ` · ₦${work.priceNgn}` : ''}
-                      {work.forSale ? ' · For sale' : ' · Not listed for sale'}
+                    <p className="text-xs text-[#9A9A95] truncate">
+                      {work.medium || 'Medium not recorded'}
+                      {work.dimensions ? ` · ${work.dimensions}` : ''}
                     </p>
-                    <p className="text-[11px] text-[#8E8E8A]">
-                      Shipping profile:{' '}
-                      {validProfile ? (
-                        <span className="text-[#F5F5F3]">{profile!.name}</span>
-                      ) : missingRequiredProfile ? (
-                        <span className="text-[#FCA5A5]">
-                          Required — assign an active profile
-                        </span>
-                      ) : (
-                        <span>None</span>
-                      )}
+                    <p className="text-[11px] text-[#7A7A76]">
+                      {inShop
+                        ? 'Sales details are managed separately in Shop Management.'
+                        : 'Catalogue only — not offered in the public shop.'}
                     </p>
 
                     {confirmDeleteId === work.id ? (
                       <div className="pt-2 border-t border-[#2A2A28] space-y-2">
                         <p className="text-xs text-[#FCA5A5]">
-                          Delete &ldquo;{work.title}&rdquo; permanently? This cannot be undone.
+                          Delete &ldquo;{work.title}&rdquo; from the catalogue permanently? This cannot be undone.
                         </p>
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -789,7 +589,7 @@ export function ArtworkManager({
                           className={SECONDARY_BUTTON}
                         >
                           <Pencil className="w-3.5 h-3.5" />
-                          Edit
+                          Edit Catalogue Details
                         </button>
                         <button
                           type="button"
@@ -799,6 +599,12 @@ export function ArtworkManager({
                           <Trash2 className="w-3.5 h-3.5" />
                           Delete
                         </button>
+                        {!inShop && (
+                          <a href="#shop-management" className={SECONDARY_BUTTON}>
+                            <Plus className="w-3.5 h-3.5" />
+                            Add to Shop
+                          </a>
+                        )}
                       </div>
                     )}
                   </div>

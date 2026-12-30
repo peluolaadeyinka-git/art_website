@@ -21,9 +21,10 @@ interface ArtworkModalProps {
 export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkModalProps) {
   const [imageIndex, setImageIndex] = useState(0);
   const [zoomedId, setZoomedId] = useState<string | null>(null);
-  const { addItem, getShippingProfile } = useCart();
+  const { addItem, getShippingProfile, getShopArtwork } = useCart();
   const { formatArtworkPrice, formatUsdAmount, isNigeria, countryCode } = useCurrency();
-  const shippingProfile = artwork ? getShippingProfile(artwork) : null;
+  const shopArtwork = artwork ? getShopArtwork(artwork.id) : null;
+  const shippingProfile = shopArtwork ? getShippingProfile(shopArtwork) : null;
   const zoomed = Boolean(artwork && zoomedId === artwork.id);
   const images = artwork ? getArtworkImages(artwork) : [];
   const imageCount = images.length;
@@ -269,7 +270,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
                   <dd className="col-span-2 text-[#B8B8B3]">{artwork.shippingNote}</dd>
                 </div>
               )}
-              {artwork.forSale && (
+              {shopArtwork && (
                 <div className="py-3 grid grid-cols-3 gap-4">
                   <dt className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">
                     Shipping
@@ -315,9 +316,9 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
-              {artwork.forSale &&
-                artwork.priceUsd !== null &&
-                artwork.availability !== 'Sold' &&
+              {shopArtwork?.published &&
+                shopArtwork.priceUsd !== null &&
+                shopArtwork.availability !== 'Sold' &&
                 shippingProfile && (
                 <button
                   type="button"

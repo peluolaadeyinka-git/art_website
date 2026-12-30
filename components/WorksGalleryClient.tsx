@@ -22,19 +22,19 @@ function matchesTerms(work: Artwork, terms: string[]) {
   return terms.some((term) => haystack.includes(term));
 }
 
-function getGroupBaseWorks(group: WorkGroup): Artwork[] {
-  if (group === 'all') return ARTWORKS;
+function getGroupBaseWorks(group: WorkGroup, artworks: Artwork[]): Artwork[] {
+  if (group === 'all') return artworks;
   if (group === 'paintings') {
-    const matched = ARTWORKS.filter(
+    const matched = artworks.filter(
       (work) => work.category === 'Painting' || matchesTerms(work, PAINTING_TERMS),
     );
-    return matched.length > 0 ? matched : ARTWORKS.filter((work) => work.category === 'Painting');
+    return matched.length > 0 ? matched : artworks.filter((work) => work.category === 'Painting');
   }
-  const matched = ARTWORKS.filter((work) => matchesTerms(work, SCULPTURE_TERMS));
+  const matched = artworks.filter((work) => matchesTerms(work, SCULPTURE_TERMS));
   return matched;
 }
 
-export function WorksGalleryClient() {
+export function WorksGalleryClient({ artworks = ARTWORKS }: { artworks?: Artwork[] }) {
   const [group, setGroup] = useState<WorkGroup>('all');
   const [mediumId, setMediumId] = useState<string>('all-mediums');
   const [availableOnly, setAvailableOnly] = useState(false);
@@ -52,14 +52,14 @@ export function WorksGalleryClient() {
       : activeMediumItems.find((item) => item.id === mediumId) ?? null;
 
   const filteredArtworks = useMemo(() => {
-    const base = getGroupBaseWorks(group);
+    const base = getGroupBaseWorks(group, artworks);
     const byMedium = activeMedium
       ? base.filter((work) =>
           activeMedium.matches.some((term) => work.medium.toLowerCase().includes(term)),
         )
       : base;
     return byMedium.filter((work) => !availableOnly || work.forSale);
-  }, [group, activeMedium, availableOnly]);
+  }, [group, activeMedium, availableOnly, artworks]);
 
   const handleGroupChange = (next: WorkGroup) => {
     setGroup(next);

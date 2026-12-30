@@ -71,16 +71,19 @@ const GROUP_CATEGORY: Record<MediumGroupId, ArtworkCategory> = {
  * falls back to other works in the same discipline so a card never mixes
  * paintings into the sculpture row or the reverse.
  */
-export function getWorksForMedium(medium: MediumItem): Artwork[] {
-  const matches = ARTWORKS.filter((work) =>
+export function getWorksForMedium(
+  medium: MediumItem,
+  artworks: Artwork[] = ARTWORKS,
+): Artwork[] {
+  const matches = artworks.filter((work) =>
     medium.matches.some((term) => work.medium.toLowerCase().includes(term)),
   );
 
   if (matches.length > 0) return matches;
 
-  const groupWorks = ARTWORKS.filter(
+  const groupWorks = artworks.filter(
     (work) => work.category === GROUP_CATEGORY[medium.group],
   );
 
-  return groupWorks.length > 0 ? groupWorks : ARTWORKS;
+  return groupWorks.length > 0 ? groupWorks : artworks;
 }

@@ -2,8 +2,10 @@
 
 import React, { useCallback, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
-import type { ManageState } from '@/lib/shipping-types';
-import { ArtworkManager } from '@/components/manage/ArtworkManager';
+import type { ManageState } from '@/lib/managed-types';
+import { shopArtworksFromState } from '@/lib/shop-view';
+import { CatalogueManager } from '@/components/manage/CatalogueManager';
+import { ShopListingManager } from '@/components/manage/ShopListingManager';
 import { ProfileManager } from '@/components/manage/ProfileManager';
 import { Notice, SECONDARY_BUTTON } from '@/components/manage/ui';
 
@@ -36,6 +38,8 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
     setFeedback({ tone, message });
   }, []);
 
+  const shopArtworks = shopArtworksFromState(state);
+
   return (
     <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-12 md:py-16 space-y-12">
       <div className="border-b border-[#2A2A28] pb-8 space-y-4">
@@ -45,12 +49,12 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-2">
             <h1 className="text-4xl md:text-5xl font-light uppercase tracking-[-0.02em] text-[#F5F5F3]">
-              Artwork &amp; Shipping Management
+              Catalogue &amp; Shop Management
             </h1>
             <p className="text-sm text-[#9A9A95] max-w-2xl leading-relaxed">
-              Manage shop artwork listings, uploaded images and reusable destination-based shipping
-              profiles in one place. Changes are saved to the same persistent store used by the
-              public shop.
+              The Artwork Catalogue documents the complete collection shown across the website.
+              Shop Management separately controls the selected subset displayed in the public shop,
+              including sale prices, availability and shipping profiles.
             </p>
           </div>
           <button
@@ -67,6 +71,26 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
             Reload Data
           </button>
         </div>
+
+        <nav
+          aria-label="Management sections"
+          className="flex flex-wrap items-center gap-2 pt-2"
+        >
+          {[
+            { href: '#artwork-catalogue', label: '01 · Artwork Catalogue' },
+            { href: '#shop-management', label: '02 · Shop Management' },
+            { href: '#shipping-profiles', label: '03 · Shipping Profiles' },
+          ].map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="px-3 py-2 text-[10px] uppercase tracking-[0.14em] border border-[#2A2A28] bg-[#141413] text-[#B8B8B3] hover:text-[#F5F5F3] hover:border-[#555552] transition-colors"
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+
         <p className="text-[11px] text-[#FDE68A] max-w-2xl leading-relaxed">
           This page is not authenticated or protected. Its obscure URL and noindex metadata only
           discourage search indexing — they do not prevent access by anyone who knows the address.
@@ -92,17 +116,29 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
         </Notice>
       )}
 
-      <ArtworkManager
-        artworks={state.artworks}
-        profiles={state.profiles}
+      <CatalogueManager
+        catalogue={state.catalogue}
+        shopArtworks={shopArtworks}
         configured={state.configured}
         onRefresh={refresh}
         onNotify={notify}
       />
 
       <div className="border-t border-[#2A2A28] pt-12">
+        <ShopListingManager
+          catalogue={state.catalogue}
+          listings={state.shopListings}
+          shopArtworks={shopArtworks}
+          profiles={state.profiles}
+          configured={state.configured}
+          onRefresh={refresh}
+          onNotify={notify}
+        />
+      </div>
+
+      <div className="border-t border-[#2A2A28] pt-12">
         <ProfileManager
-          artworks={state.artworks}
+          shopArtworks={shopArtworks}
           profiles={state.profiles}
           configured={state.configured}
           onRefresh={refresh}

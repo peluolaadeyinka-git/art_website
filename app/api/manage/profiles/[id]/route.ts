@@ -37,17 +37,11 @@ export async function DELETE(
   try {
     const { id } = await params;
     const result = await deleteProfileRecord(id);
-    if ('assignedArtworks' in result) {
+    if ('assignedListings' in result) {
       return apiError(
-        `This shipping profile is assigned to ${result.assignedArtworks.length} artwork(s). Reassign those artworks before deleting it.`,
+        `This shipping profile is assigned to ${result.assignedListings.length} shop listing(s). Reassign those listings before deleting it.`,
         409,
-        {
-          assignedArtworks: result.assignedArtworks.map((work) => ({
-            id: work.id,
-            title: work.title,
-            catalogCode: work.catalogCode,
-          })),
-        },
+        { assignedListings: result.assignedListings },
       );
     }
     return NextResponse.json({ ok: true });

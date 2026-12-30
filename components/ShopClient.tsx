@@ -3,7 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { ExternalLink, ShoppingBag, Check } from 'lucide-react';
-import { ARTWORKS, Artwork, ArtworkCategory } from '@/data/artworks';
+import { Artwork, ArtworkCategory } from '@/data/artworks';
+import type { ShopArtwork } from '@/lib/managed-types';
 import { useCart } from '@/components/CartProvider';
 import { useCurrency } from '@/components/CurrencyProvider';
 import { AvailabilityTag } from '@/components/AvailabilityTag';
@@ -91,12 +92,7 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
   },
 ];
 
-type ShopArtwork = Artwork & {
-  published?: boolean;
-  shippingProfileId?: string | null;
-};
-
-export function ShopClient({ artworks = ARTWORKS }: { artworks?: ShopArtwork[] }) {
+export function ShopClient({ artworks = [] }: { artworks?: ShopArtwork[] }) {
   const [category, setCategory] = useState<ShopCategory>('All');
   const [format, setFormat] = useState<ShopFormat>('All Formats');
   const [medium, setMedium] = useState<ShopMedium>('All Mediums');
@@ -105,7 +101,7 @@ export function ShopClient({ artworks = ARTWORKS }: { artworks?: ShopArtwork[] }
   const { formatArtworkPrice } = useCurrency();
 
   const availableWorks = useMemo(() => {
-    return artworks.filter((work) => work.forSale && work.published !== false);
+    return artworks.filter((work) => work.published);
   }, [artworks]);
 
   const matchesCategory = (work: Artwork, selected: ShopCategory) => {

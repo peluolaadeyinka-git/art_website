@@ -1,16 +1,20 @@
 import { del, get, put } from '@vercel/blob';
 import { ARTWORKS } from '@/data/artworks';
 import { nextCatalogCode, parseDimensions } from '@/lib/artwork-form';
+import type { CatalogueEditableFields } from '@/lib/artwork-form';
+import type { ListingPayload } from '@/lib/listing-form';
 import { REST_OF_WORLD_CODE } from '@/lib/shipping-rates';
 import type {
-  DestinationRate,
-  ManagedArtwork,
-  ManagedData,
+  CatalogueArtwork,
   ManageState,
-  ShippingProfile,
-} from '@/lib/shipping-types';
+  ManagedData,
+  ShopArtwork,
+  ShopListing,
+} from '@/lib/managed-types';
+import type { DestinationRate, ShippingProfile } from '@/lib/shipping-types';
+import { shopArtworksFromState } from '@/lib/shop-view';
 
-/** One JSON blob holds artworks and profiles together so they cannot drift out of sync. */
+/** One JSON blob holds the catalogue, shop listings and shipping profiles together. */
 const STORE_KEY = 'managed/store.json';
 const ACCESS = 'public' as const;
 
@@ -80,58 +84,153 @@ function defaultShippingProfile(): ShippingProfile {
   };
 }
 
+function toCatalogueArtwork(work: (typeof ARTWORKS)[number], now: string): CatalogueArtwork {
+  const parsed = parseDimensions(work.dimensions || '');
+  return {
+    ...work,
+    height: parsed.height,
+    width: parsed.width,
+    dimensionUnit: parsed.unit,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/**
+ * Starter state: all 42 existing works are catalogue records, and only works
+ * explicitly marked `forSale` in data/artworks.ts (Cultural Marriage) get a
+ * shop listing. No other catalogue artwork becomes shop inventory.
+ */
 function seedManagedData(): ManagedData {
   const now = new Date().toISOString();
   const profiles = [defaultShippingProfile()];
   const defaultProfileId = profiles[0].id;
 
-  const artworks: ManagedArtwork[] = ARTWORKS.map((work) => {
-    const parsed = parseDimensions(work.dimensions || '');
-    return {
-      ...work,
-      shippingProfileId: work.forSale ? defaultProfileId : null,
-      published: true,
-      height: parsed.height,
-      width: parsed.width,
-      dimensionUnit: parsed.unit,
-      createdAt: now,
-      updatedAt: now,
-    };
-  });
+  const catalogue = ARTWORKS.map((work) => toCatalogueArtwork(work, now));
+  const shopListings: ShopListing[] = ARTWORKS.filter((work) => work.forSale).map((work) => ({
+    id: `listing-${work.id}`,
+    catalogueId: work.id,
+    published: true,
+    availability: work.availability,
+    priceUsd: work.priceUsd,
+    priceNgn: work.priceNgn ?? null,
+    priceDisplayNote: work.priceDisplayNote,
+    editionInfo: work.editionInfo,
+    framingNote: work.framingNote,
+    shippingNote: work.shippingNote,
+    shippingProfileId: defaultProfileId,
+    createdAt: now,
+    updatedAt: now,
+  }));
 
-  return { artworks, profiles };
+  return { catalogue, shopListings, profiles };
 }
 
-function normalizeData(data: Partial<ManagedData> | null): ManagedData {
+type LegacyStoredData = {
+  artworks?: Array<CatalogueArtwork & { shippingProfileId?: string | null; published?: boolean }>;
+  shopListings?: ShopListing[];
+  catalogue?: CatalogueArtwork[];
+  profiles?: ShippingProfile[];
+};
+
+/** Normalizes stored data and transparently migrates the earlier single-array shape. */
+function normalizeData(data: LegacyStoredData | null): ManagedData {
   const seed = seedManagedData();
+  const now = new Date().toISOString();
   const profiles = Array.isArray(data?.profiles) ? data.profiles : seed.profiles;
-  const artworks = Array.isArray(data?.artworks)
-    ? data.artworks.map((work) => ({
-        ...work,
+
+  let catalogue: CatalogueArtwork[];
+  let shopListings: ShopListing[];
+
+  if (Array.isArray(data?.catalogue)) {
+    catalogue = data.catalogue.map((work) => ({
+      ...work,
+      height: work.height ?? null,
+      width: work.width ?? null,
+      dimensionUnit: work.dimensionUnit ?? parseDimensions(work.dimensions || '').unit,
+      createdAt: work.createdAt ?? now,
+      updatedAt: work.updatedAt ?? now,
+    }));
+    shopListings = Array.isArray(data?.shopListings)
+      ? data.shopListings.map((listing) => ({
+          ...listing,
+          published: listing.published !== false,
+          shippingProfileId: listing.shippingProfileId ?? null,
+          createdAt: listing.createdAt ?? now,
+          updatedAt: listing.updatedAt ?? now,
+        }))
+      : [];
+  } else if (Array.isArray(data?.artworks)) {
+    // Migrate legacy managed records: catalogue keeps presentation fields;
+    // shop listings are created only for records explicitly marked for sale.
+    catalogue = data.artworks.map((work) => {
+      const { shippingProfileId: _profileId, published: _published, ...rest } = work;
+      return {
+        ...rest,
+        height: rest.height ?? null,
+        width: rest.width ?? null,
+        dimensionUnit: rest.dimensionUnit ?? parseDimensions(rest.dimensions || '').unit,
+        createdAt: rest.createdAt ?? now,
+        updatedAt: rest.updatedAt ?? now,
+      };
+    });
+    shopListings = data.artworks
+      .filter((work) => work.forSale && work.published !== false && work.shippingProfileId)
+      .map((work) => ({
+        id: `listing-${work.id}`,
+        catalogueId: work.id,
+        published: true,
+        availability: work.availability,
+        priceUsd: work.priceUsd,
+        priceNgn: work.priceNgn ?? null,
+        priceDisplayNote: work.priceDisplayNote,
+        editionInfo: work.editionInfo,
+        framingNote: work.framingNote,
+        shippingNote: work.shippingNote,
         shippingProfileId: work.shippingProfileId ?? null,
-        published: work.published !== false,
-        createdAt: work.createdAt ?? new Date().toISOString(),
-        updatedAt: work.updatedAt ?? new Date().toISOString(),
-      }))
-    : seed.artworks;
-  return { artworks, profiles };
+        createdAt: work.createdAt ?? now,
+        updatedAt: work.updatedAt ?? now,
+      }));
+  } else {
+    return seed;
+  }
+
+  const catalogueIds = new Set(catalogue.map((work) => work.id));
+  // Never keep orphan shop listings whose catalogue artwork no longer exists.
+  shopListings = shopListings.filter((listing) => catalogueIds.has(listing.catalogueId));
+  return { catalogue, shopListings, profiles };
 }
 
 async function initializeBlobData(): Promise<ManagedData> {
-  const stored = await readJsonBlob<ManagedData>(STORE_KEY);
+  const stored = await readJsonBlob<LegacyStoredData>(STORE_KEY);
   if (stored.found) return normalizeData(stored.data);
   const seed = seedManagedData();
   await writeJsonBlob(STORE_KEY, seed);
   return seed;
 }
 
-/** Single source of truth for both /manage and the public shop. */
+/** Single source of truth for /manage, the gallery catalogue and the public shop. */
 export async function getManagedState(): Promise<ManageState> {
-  if (!isBlobConfigured()) {
+  const configured = isBlobConfigured();
+  if (!configured) {
     return { ...seedManagedData(), configured: false, storageMessage: SETUP_MESSAGE };
   }
-  const data = await initializeBlobData();
-  return { ...data, configured: true, storageMessage: null };
+  try {
+    return { ...(await initializeBlobData()), configured: true, storageMessage: null };
+  } catch (error) {
+    console.error('Failed to read managed store:', error);
+    return {
+      ...seedManagedData(),
+      configured: true,
+      storageMessage:
+        'Persistent storage could not be read. The website is showing starter catalogue data until the Blob connection is restored.',
+    };
+  }
+}
+
+/** Shop views computed from the same Blob source, never from hardcoded artwork rates. */
+export async function getShopArtworks(): Promise<ShopArtwork[]> {
+  return shopArtworksFromState(await getManagedState());
 }
 
 async function readConfiguredData(): Promise<ManagedData> {
@@ -194,12 +293,12 @@ function generateId(prefix: string): string {
 }
 
 function assertUniqueCatalogCode(
-  artworks: ManagedArtwork[],
+  catalogue: CatalogueArtwork[],
   catalogCode: string,
   ignoreId?: string,
 ): void {
   if (!catalogCode) return;
-  const duplicate = artworks.find(
+  const duplicate = catalogue.find(
     (work) => work.catalogCode === catalogCode && work.id !== ignoreId,
   );
   if (duplicate) {
@@ -207,67 +306,80 @@ function assertUniqueCatalogCode(
   }
 }
 
-export async function createArtworkRecord(
-  payload: Omit<ManagedArtwork, 'id' | 'image' | 'createdAt' | 'updatedAt'> & {
-    id?: string;
-    image?: string;
-  },
+function assertValidShippingProfile(
+  profiles: ShippingProfile[],
+  shippingProfileId: string | null,
+): void {
+  if (!shippingProfileId) return;
+  const profile = profiles.find((item) => item.id === shippingProfileId);
+  if (!profile) throw new Error('Selected shipping profile no longer exists.');
+  if (!profile.active || profile.rates.length === 0) {
+    throw new Error(`Shipping profile "${profile.name}" is not active.`);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Artwork Catalogue — presentation & documentation only                       */
+/* -------------------------------------------------------------------------- */
+
+export async function createCatalogueRecord(
+  payload: CatalogueEditableFields & { id?: string; image?: string },
   file?: File | null,
-): Promise<ManagedArtwork> {
+): Promise<CatalogueArtwork> {
   const data = await readConfiguredData();
   if (!payload.image && !file) {
     throw new Error('An artwork image is required.');
   }
-  if (payload.shippingProfileId && !data.profiles.some((p) => p.id === payload.shippingProfileId)) {
-    throw new Error('Selected shipping profile no longer exists.');
-  }
-
-  const catalogCode = payload.catalogCode || nextCatalogCode(data.artworks);
-  assertUniqueCatalogCode(data.artworks, catalogCode);
+  const catalogCode = payload.catalogCode || nextCatalogCode(data.catalogue);
+  assertUniqueCatalogCode(data.catalogue, catalogCode);
 
   const uploaded = file ? await uploadArtworkImage(file) : null;
   const now = new Date().toISOString();
-  const artwork: ManagedArtwork = {
+  const artwork: CatalogueArtwork = {
     ...payload,
     id: generateId('artwork'),
     catalogCode,
     image: uploaded?.url ?? (payload.image as string),
+    // Legacy presentation fields; no shop pricing or shipping is stored on catalogue records.
+    forSale: false,
+    isUniqueOriginal: payload.isUniqueOriginal,
+    priceUsd: null,
+    priceNgn: null,
+    priceDisplayNote: 'Enquire with the studio',
+    editionInfo: '',
+    framingNote: '',
+    shippingNote: '',
     createdAt: now,
     updatedAt: now,
   };
-  await writeJsonBlob(STORE_KEY, { ...data, artworks: [artwork, ...data.artworks] });
+  await writeJsonBlob(STORE_KEY, { ...data, catalogue: [artwork, ...data.catalogue] });
   return artwork;
 }
 
-export async function updateArtworkRecord(
+export async function updateCatalogueRecord(
   id: string,
-  payload: Omit<ManagedArtwork, 'id' | 'image' | 'createdAt' | 'updatedAt'> & {
-    id?: string;
-    image?: string;
-  },
+  payload: CatalogueEditableFields & { id?: string; image?: string },
   file?: File | null,
-): Promise<ManagedArtwork> {
+): Promise<CatalogueArtwork> {
   const data = await readConfiguredData();
-  const existing = data.artworks.find((work) => work.id === id);
-  if (!existing) throw new Error('Artwork not found.');
-  if (payload.shippingProfileId && !data.profiles.some((p) => p.id === payload.shippingProfileId)) {
-    throw new Error('Selected shipping profile no longer exists.');
-  }
-  assertUniqueCatalogCode(data.artworks, payload.catalogCode, id);
+  const existing = data.catalogue.find((work) => work.id === id);
+  if (!existing) throw new Error('Catalogue artwork not found.');
+  assertUniqueCatalogCode(data.catalogue, payload.catalogCode, id);
 
   const uploaded = file ? await uploadArtworkImage(file) : null;
-  const artwork: ManagedArtwork = {
+  const artwork: CatalogueArtwork = {
     ...existing,
     ...payload,
     id: existing.id,
     image: uploaded?.url ?? payload.image ?? existing.image,
+    // Existing legacy presentation fields are preserved untouched.
     createdAt: existing.createdAt,
     updatedAt: new Date().toISOString(),
   };
 
   await writeJsonBlob(STORE_KEY, {
     ...data,
-    artworks: data.artworks.map((work) => (work.id === id ? artwork : work)),
+    catalogue: data.catalogue.map((work) => (work.id === id ? artwork : work)),
   });
   if (uploaded) {
     await deleteUploadedImage(existing.image);
@@ -275,16 +387,91 @@ export async function updateArtworkRecord(
   return artwork;
 }
 
-export async function deleteArtworkRecord(id: string): Promise<void> {
+export async function deleteCatalogueRecord(
+  id: string,
+): Promise<{ blockedByListings: ShopListing[] } | { deleted: true }> {
   const data = await readConfiguredData();
-  const existing = data.artworks.find((work) => work.id === id);
-  if (!existing) throw new Error('Artwork not found.');
+  const existing = data.catalogue.find((work) => work.id === id);
+  if (!existing) throw new Error('Catalogue artwork not found.');
+  const blockedByListings = data.shopListings.filter((listing) => listing.catalogueId === id);
+  if (blockedByListings.length > 0) {
+    return { blockedByListings };
+  }
   await writeJsonBlob(STORE_KEY, {
     ...data,
-    artworks: data.artworks.filter((work) => work.id !== id),
+    catalogue: data.catalogue.filter((work) => work.id !== id),
   });
   await deleteUploadedImage(existing.image);
+  return { deleted: true };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Shop Listings — sales information referencing catalogue artworks            */
+/* -------------------------------------------------------------------------- */
+
+export async function createShopListingRecord(
+  catalogueId: string,
+  payload: ListingPayload,
+): Promise<ShopListing> {
+  const data = await readConfiguredData();
+  const work = data.catalogue.find((item) => item.id === catalogueId);
+  if (!work) throw new Error('Select an existing catalogue artwork first.');
+  if (data.shopListings.some((listing) => listing.catalogueId === catalogueId)) {
+    throw new Error(`"${work.title}" already has a shop listing. Edit the existing listing instead.`);
+  }
+  assertValidShippingProfile(data.profiles, payload.shippingProfileId);
+
+  const now = new Date().toISOString();
+  const listing: ShopListing = {
+    ...payload,
+    id: generateId('listing'),
+    catalogueId,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await writeJsonBlob(STORE_KEY, { ...data, shopListings: [...data.shopListings, listing] });
+  return listing;
+}
+
+export async function updateShopListingRecord(
+  id: string,
+  payload: ListingPayload,
+): Promise<ShopListing> {
+  const data = await readConfiguredData();
+  const existing = data.shopListings.find((listing) => listing.id === id);
+  if (!existing) throw new Error('Shop listing not found.');
+  assertValidShippingProfile(data.profiles, payload.shippingProfileId);
+
+  const listing: ShopListing = {
+    ...existing,
+    ...payload,
+    id: existing.id,
+    catalogueId: existing.catalogueId,
+    createdAt: existing.createdAt,
+    updatedAt: new Date().toISOString(),
+  };
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    shopListings: data.shopListings.map((item) => (item.id === id ? listing : item)),
+  });
+  return listing;
+}
+
+export async function deleteShopListingRecord(id: string): Promise<void> {
+  const data = await readConfiguredData();
+  if (!data.shopListings.some((listing) => listing.id === id)) {
+    throw new Error('Shop listing not found.');
+  }
+  // Catalogue artwork and its image are deliberately left intact.
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    shopListings: data.shopListings.filter((listing) => listing.id !== id),
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Shipping Profiles — assigned exclusively to shop listings                   */
+/* -------------------------------------------------------------------------- */
 
 export async function createProfileRecord(
   profile: Omit<ShippingProfile, 'id' | 'createdAt' | 'updatedAt'>,
@@ -314,7 +501,7 @@ export async function updateProfileRecord(
     createdAt: existing.createdAt,
     updatedAt: new Date().toISOString(),
   };
-  // Rates are stored once on the profile; every assigned artwork reads them live.
+  // Rates are stored once on the profile; every assigned shop listing reads them live.
   await writeJsonBlob(STORE_KEY, {
     ...data,
     profiles: data.profiles.map((item) => (item.id === id ? record : item)),
@@ -342,11 +529,21 @@ export async function duplicateProfileRecord(id: string): Promise<ShippingProfil
 
 export async function deleteProfileRecord(
   id: string,
-): Promise<{ assignedArtworks: ManagedArtwork[] } | { deleted: true }> {
+): Promise<{ assignedListings: Array<{ id: string; title: string; catalogCode: string }> } | { deleted: true }> {
   const data = await readConfiguredData();
-  const assignedArtworks = data.artworks.filter((work) => work.shippingProfileId === id);
-  if (assignedArtworks.length > 0) {
-    return { assignedArtworks };
+  const catalogueById = new Map(data.catalogue.map((work) => [work.id, work]));
+  const assignedListings = data.shopListings
+    .filter((listing) => listing.shippingProfileId === id)
+    .map((listing) => {
+      const work = catalogueById.get(listing.catalogueId);
+      return {
+        id: listing.id,
+        title: work?.title ?? listing.catalogueId,
+        catalogCode: work?.catalogCode ?? '',
+      };
+    });
+  if (assignedListings.length > 0) {
+    return { assignedListings };
   }
   await writeJsonBlob(STORE_KEY, {
     ...data,
@@ -355,11 +552,11 @@ export async function deleteProfileRecord(
   return { deleted: true };
 }
 
-export function assignedArtworksForProfile(
-  artworks: ManagedArtwork[],
+export function assignedShopArtworksForProfile(
+  shopArtworks: ShopArtwork[],
   profileId: string,
-): ManagedArtwork[] {
-  return artworks.filter((work) => work.shippingProfileId === profileId);
+): ShopArtwork[] {
+  return shopArtworks.filter((work) => work.shippingProfileId === profileId);
 }
 
 export function isUploadedBlobImage(url: string): boolean {

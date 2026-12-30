@@ -1,5 +1,5 @@
 import type { Artwork, ArtworkAvailability, ArtworkCategory } from '@/data/artworks';
-import type { ArtworkFormValues, ManagedArtwork } from '@/lib/shipping-types';
+import type { CatalogueArtwork, CatalogueFormValues } from '@/lib/managed-types';
 
 export const ARTWORK_CATEGORIES: ArtworkCategory[] = [
   'Painting',
@@ -50,7 +50,26 @@ export function formatDimensions(
   return `W ${width} ${unit}`;
 }
 
-export function formValuesFromArtwork(work: ManagedArtwork): ArtworkFormValues {
+export function blankCatalogueForm(catalogue: Artwork[]): CatalogueFormValues {
+  return {
+    catalogCode: nextCatalogCode(catalogue),
+    title: '',
+    description: '',
+    category: 'Painting',
+    medium: '',
+    height: '',
+    width: '',
+    dimensionUnit: 'in',
+    dimensionsText: '',
+    year: '',
+    availability: 'Archive',
+    isUniqueOriginal: true,
+    aspect: 'portrait',
+    imageAlt: '',
+  };
+}
+
+export function formValuesFromCatalogue(work: CatalogueArtwork): CatalogueFormValues {
   const parsed = parseDimensions(work.dimensions || '');
   const structuredDimensions =
     work.height != null || work.width != null
@@ -74,18 +93,10 @@ export function formValuesFromArtwork(work: ManagedArtwork): ArtworkFormValues {
     dimensionsText: work.dimensions || '',
     year: work.year,
     availability: work.availability,
-    forSale: work.forSale,
-    published: work.published,
     isUniqueOriginal: work.isUniqueOriginal,
-    priceUsd: work.priceUsd != null ? String(work.priceUsd) : '',
-    priceNgn: work.priceNgn != null ? String(work.priceNgn) : '',
-    priceDisplayNote: work.priceDisplayNote,
-    editionInfo: work.editionInfo,
-    framingNote: work.framingNote,
-    shippingNote: work.shippingNote,
-    imageAlt: work.imageAlt,
     aspect: work.aspect,
-    shippingProfileId: work.shippingProfileId ?? '',
+    imageAlt: work.imageAlt,
+    image: work.image,
   };
 }
 
@@ -103,15 +114,27 @@ function cleanText(value: unknown, maxLength = 4000): string {
   return value.trim().slice(0, maxLength);
 }
 
-/**
- * Validates and converts submitted form values into a ManagedArtwork-compatible
- * payload. The shop's USD base price, optional NGN local price and dimension
- * string conventions are preserved exactly.
- */
-export function validateArtworkPayload(raw: Record<string, unknown>): Omit<
-  ManagedArtwork,
-  'id' | 'image' | 'createdAt' | 'updatedAt'
-> & { id?: string; image?: string } {
+/** Catalogue-editable fields only — prices, shipping and publication are never part of this payload. */
+export interface CatalogueEditableFields {
+  catalogCode: string;
+  title: string;
+  description: string;
+  category: ArtworkCategory;
+  medium: string;
+  dimensions: string;
+  height: number | null;
+  width: number | null;
+  dimensionUnit: 'in' | 'cm';
+  year: string;
+  availability: ArtworkAvailability;
+  isUniqueOriginal: boolean;
+  imageAlt: string;
+  aspect: 'portrait' | 'landscape';
+}
+
+export function validateCataloguePayload(
+  raw: Record<string, unknown>,
+): CatalogueEditableFields & { id?: string; image?: string } {
   const title = cleanText(raw.title, 200);
   if (!title) throw new Error('Artwork title is required.');
 
@@ -123,21 +146,6 @@ export function validateArtworkPayload(raw: Record<string, unknown>): Omit<
   const availability = (raw.availability || 'Archive') as ArtworkAvailability;
   if (!ARTWORK_AVAILABILITIES.includes(availability)) {
     throw new Error('Select a valid availability status.');
-  }
-
-  const priceUsd = optionalNumber(raw.priceUsd, 'Price (USD)');
-  const priceNgn = optionalNumber(raw.priceNgn, 'Nigeria price (NGN)');
-  const forSale = Boolean(raw.forSale);
-  const published = Boolean(raw.published);
-  const shippingProfileId = cleanText(raw.shippingProfileId, 100) || null;
-
-  if (forSale && published && priceUsd === null) {
-    throw new Error('A USD price is required to list an artwork for sale.');
-  }
-  if (forSale && published && !shippingProfileId) {
-    throw new Error(
-      'Assign a valid active shipping profile before publishing an artwork for sale. Create one in the Shipping Profile Management section below if needed.',
-    );
   }
 
   const height = optionalNumber(raw.height, 'Height');
@@ -163,19 +171,10 @@ export function validateArtworkPayload(raw: Record<string, unknown>): Omit<
     dimensionUnit,
     year: cleanText(raw.year, 20),
     availability,
-    forSale,
-    published,
     isUniqueOriginal: raw.isUniqueOriginal !== false,
-    priceUsd,
-    priceNgn,
-    priceDisplayNote: cleanText(raw.priceDisplayNote, 200),
-    editionInfo: cleanText(raw.editionInfo, 300),
-    framingNote: cleanText(raw.framingNote, 300),
-    shippingNote: cleanText(raw.shippingNote, 300),
     description: cleanText(raw.description, 4000),
     imageAlt: cleanText(raw.imageAlt, 300) || `${title}, artwork by Peluola Akinkunmi Paul`,
     aspect,
-    shippingProfileId,
   };
 }
 

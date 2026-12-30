@@ -34,7 +34,7 @@ export function CartDrawer() {
     removeItem,
     updateQuantity,
     clearCart,
-    catalog,
+    shopArtworks,
     getShippingProfile,
   } = useCart();
   const { formatAmount, formatUsdAmount, currency, countryCode } = useCurrency();
@@ -68,10 +68,10 @@ export function CartDrawer() {
   const resolvedItems = useMemo(
     () =>
       items.map(({ artwork, quantity }) => ({
-        artwork: catalog.find((entry) => entry.id === artwork.id) ?? artwork,
+        artwork: shopArtworks.find((entry) => entry.id === artwork.id) ?? artwork,
         quantity,
       })),
-    [items, catalog],
+    [items, shopArtworks],
   );
 
   const shippingLines = useMemo<ShippingLine[]>(

@@ -13,12 +13,8 @@ import {
 } from 'lucide-react';
 import { SHIPPING_COUNTRIES, SHIPPING_REGIONS, countryName } from '@/lib/shipping-countries';
 import { calculateShippingQuote } from '@/lib/shipping-rates';
-import type {
-  DestinationRate,
-  ManagedArtwork,
-  ProfileFormValues,
-  ShippingProfile,
-} from '@/lib/shipping-types';
+import type { DestinationRate, ProfileFormValues, ShippingProfile } from '@/lib/shipping-types';
+import type { ShopArtwork } from '@/lib/managed-types';
 import { SearchableSelect } from '@/components/manage/SearchableSelect';
 import {
   DANGER_BUTTON,
@@ -31,7 +27,7 @@ import {
 } from '@/components/manage/ui';
 
 interface ProfileManagerProps {
-  artworks: ManagedArtwork[];
+  shopArtworks: ShopArtwork[];
   profiles: ShippingProfile[];
   configured: boolean;
   onRefresh: () => Promise<void>;
@@ -121,7 +117,7 @@ function formToPayload(form: ProfileFormValues) {
 }
 
 export function ProfileManager({
-  artworks,
+  shopArtworks,
   profiles,
   configured,
   onRefresh,
@@ -135,7 +131,7 @@ export function ProfileManager({
   const [viewingAssignedId, setViewingAssignedId] = useState<string | null>(null);
   const [deleteBlocked, setDeleteBlocked] = useState<{
     profileName: string;
-    artworks: ManagedArtwork[];
+    listings: Array<{ id: string; title: string; catalogCode: string }>;
   } | null>(null);
 
   const countryOptions = useMemo(
@@ -161,15 +157,15 @@ export function ProfileManager({
   );
 
   const assignedByProfile = useMemo(() => {
-    const map = new Map<string, ManagedArtwork[]>();
-    for (const work of artworks) {
+    const map = new Map<string, ShopArtwork[]>();
+    for (const work of shopArtworks) {
       if (!work.shippingProfileId) continue;
       const list = map.get(work.shippingProfileId) ?? [];
       list.push(work);
       map.set(work.shippingProfileId, list);
     }
     return map;
-  }, [artworks]);
+  }, [shopArtworks]);
 
   const previewProfile = useMemo<ShippingProfile>(
     () => ({
@@ -263,7 +259,7 @@ export function ProfileManager({
       if (!response.ok) throw new Error(result.error || 'Unable to save shipping profile.');
       await onRefresh();
       resetForm();
-      onNotify('success', editingId ? 'Shipping profile updated for all assigned artworks.' : 'Shipping profile created.');
+      onNotify('success', editingId ? 'Shipping profile updated for all assigned shop listings.' : 'Shipping profile created.');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to save shipping profile.';
       setError(message);
@@ -324,7 +320,11 @@ export function ProfileManager({
       if (response.status === 409) {
         setDeleteBlocked({
           profileName: profile.name,
-          artworks: (result.assignedArtworks ?? []) as ManagedArtwork[],
+          listings: (result.assignedListings ?? []) as Array<{
+            id: string;
+            title: string;
+            catalogCode: string;
+          }>,
         });
         return;
       }
@@ -344,9 +344,9 @@ export function ProfileManager({
   return (
     <section id="shipping-profiles" className="space-y-10 scroll-mt-20">
       <SectionHeading
-        eyebrow="Section 02"
+        eyebrow="Section 03 · Shipping"
         title="Shipping Profile Management"
-        description="Create reusable shipping profiles with independent USD rates for specific countries, regions and the Rest of World, or mark destinations as requiring a custom quotation. Rates are shared live by every assigned artwork."
+        description="Create reusable shipping profiles with independent USD rates for specific countries, regions and the Rest of World, or mark destinations as requiring a custom quotation. Profiles are assigned to shop listings only; rates are shared live by every assigned listing."
       />
 
       <Notice tone="info">
@@ -410,7 +410,7 @@ export function ProfileManager({
                   onChange={(e) => update('active', e.target.checked)}
                   className="accent-[#F5F5F3]"
                 />
-                Active profile (can be assigned to artworks)
+                Active profile (can be assigned to shop listings)
               </label>
             </div>
           </div>
@@ -710,13 +710,13 @@ export function ProfileManager({
             <div className="space-y-2">
               <p>
                 &ldquo;{deleteBlocked.profileName}&rdquo; cannot be deleted because it is assigned
-                to {deleteBlocked.artworks.length} artwork(s). Reassign these artworks to another
-                shipping profile first:
+                to {deleteBlocked.listings.length} shop listing(s). Reassign these listings to
+                another shipping profile first:
               </p>
               <ul className="list-disc pl-5 space-y-1">
-                {deleteBlocked.artworks.map((work) => (
-                  <li key={work.id}>
-                    {work.catalogCode} — {work.title}
+                {deleteBlocked.listings.map((listing) => (
+                  <li key={listing.id}>
+                    {listing.catalogCode} — {listing.title}
                   </li>
                 ))}
               </ul>
@@ -768,7 +768,7 @@ export function ProfileManager({
                       )}
                     </div>
                     <span className="text-[11px] text-[#8E8E8A] tabular-nums whitespace-nowrap">
-                      {assigned.length} artwork{assigned.length === 1 ? '' : 's'} assigned
+                      {assigned.length} shop listing{assigned.length === 1 ? '' : 's'} assigned
                     </span>
                   </div>
 
@@ -828,7 +828,9 @@ export function ProfileManager({
                   {viewingAssignedId === profile.id && (
                     <div className="border-t border-[#262624] pt-3">
                       {assigned.length === 0 ? (
-                        <p className="text-xs text-[#8E8E8A]">No artworks assigned to this profile.</p>
+                        <p className="text-xs text-[#8E8E8A]">
+                          No shop listings assigned to this profile.
+                        </p>
                       ) : (
                         <ul className="space-y-1 text-xs text-[#B8B8B3]">
                           {assigned.map((work) => (

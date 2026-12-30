@@ -8,8 +8,9 @@ import React, {
   useMemo,
   useSyncExternalStore,
 } from 'react';
-import { ARTWORKS, Artwork } from '@/data/artworks';
+import { Artwork } from '@/data/artworks';
 import { getArtworkShippingProfile } from '@/lib/shipping-rates';
+import type { ShopArtwork } from '@/lib/managed-types';
 import type { ShippingProfile } from '@/lib/shipping-types';
 
 export interface CartItem {
@@ -29,10 +30,11 @@ interface CartContextValue {
   totalCount: number;
   subtotalUsd: number;
   isHydrated: boolean;
-  /** Same source of truth as /manage and the public shop. */
-  catalog: Artwork[];
+  /** Published shop listings from the same source of truth as /manage and /shop. */
+  shopArtworks: ShopArtwork[];
   shippingProfiles: ShippingProfile[];
   getShippingProfile: (artwork: Artwork) => ShippingProfile | null;
+  getShopArtwork: (artworkId: string) => ShopArtwork | null;
 }
 
 const STORAGE_KEY = 'artist_studio_collector_bag_v1';
@@ -77,11 +79,11 @@ function subscribeHydrated() {
 
 export function CartProvider({
   children,
-  catalog = ARTWORKS,
+  shopArtworks = [],
   shippingProfiles = [],
 }: {
   children: React.ReactNode;
-  catalog?: Artwork[];
+  shopArtworks?: ShopArtwork[];
   shippingProfiles?: ShippingProfile[];
 }) {
   const rawSnapshot = useSyncExternalStore(
@@ -96,17 +98,39 @@ export function CartProvider({
   );
   const [isOpen, setIsOpen] = useState(false);
 
+  const publishedShopArtworks = useMemo(
+    () => shopArtworks.filter((work) => work.published),
+    [shopArtworks],
+  );
+
   const items = useMemo<CartItem[]>(() => {
     try {
       const parsed = JSON.parse(rawSnapshot);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      // Only currently published shop listings remain eligible for acquisition.
+      return parsed
+        .filter(
+          (entry): entry is CartItem =>
+            Boolean(entry?.artwork?.id) &&
+            publishedShopArtworks.some((work) => work.id === entry.artwork.id),
+        )
+        .map((entry) => ({
+          artwork:
+            publishedShopArtworks.find((work) => work.id === entry.artwork.id) ?? entry.artwork,
+          quantity: entry.quantity,
+        }));
     } catch {
       return [];
     }
-  }, [rawSnapshot]);
+  }, [rawSnapshot, publishedShopArtworks]);
 
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
+
+  const getShopArtwork = useCallback(
+    (artworkId: string) => shopArtworks.find((work) => work.id === artworkId) ?? null,
+    [shopArtworks],
+  );
 
   const getShippingProfile = useCallback(
     (artwork: Artwork) => getArtworkShippingProfile(artwork, shippingProfiles),
@@ -114,9 +138,10 @@ export function CartProvider({
   );
 
   const addItem = useCallback((artwork: Artwork) => {
-    if (!artwork.forSale || artwork.priceUsd === null) return;
+    const listing = publishedShopArtworks.find((work) => work.id === artwork.id);
+    if (!listing || listing.priceUsd === null) return;
     // An artwork without a valid active shipping profile cannot be purchased or invoiced.
-    if (!getShippingProfile(artwork)) return;
+    if (!getShippingProfile(listing)) return;
     let current: CartItem[] = [];
     try {
       const parsed = JSON.parse(getBagSnapshot());
@@ -124,24 +149,24 @@ export function CartProvider({
     } catch {
       current = [];
     }
-    const existing = current.find((entry) => entry.artwork.id === artwork.id);
+    const existing = current.find((entry) => entry.artwork.id === listing.id);
     let next: CartItem[];
     if (existing) {
-      if (artwork.isUniqueOriginal) {
+      if (listing.isUniqueOriginal) {
         next = current;
       } else {
         next = current.map((entry) =>
-          entry.artwork.id === artwork.id
+          entry.artwork.id === listing.id
             ? { ...entry, quantity: Math.min(10, entry.quantity + 1) }
             : entry
         );
       }
     } else {
-      next = [...current, { artwork, quantity: 1 }];
+      next = [...current, { artwork: listing, quantity: 1 }];
     }
     writeBagSnapshot(next);
     setIsOpen(true);
-  }, [getShippingProfile]);
+  }, [publishedShopArtworks, getShippingProfile]);
 
   const removeItem = useCallback((artworkId: string) => {
     let current: CartItem[] = [];
@@ -199,9 +224,10 @@ export function CartProvider({
         totalCount,
         subtotalUsd,
         isHydrated,
-        catalog,
+        shopArtworks: publishedShopArtworks,
         shippingProfiles,
         getShippingProfile,
+        getShopArtwork,
       }}
     >
       {children}

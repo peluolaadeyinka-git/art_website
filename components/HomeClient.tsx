@@ -10,7 +10,6 @@ import { MEDIUM_GROUPS, getWorksForMedium } from '@/data/mediums';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
 
-const SHOWCASE_WORKS = ARTWORKS.slice(0, 4);
 const SHOWCASE_ROTATION_MS = 10000;
 
 const RIBBON_LINKS = [
@@ -147,7 +146,8 @@ function MediumCarouselCard({
   );
 }
 
-export function HomeClient() {
+export function HomeClient({ artworks = ARTWORKS }: { artworks?: Artwork[] }) {
+  const showcaseWorks = artworks.slice(0, 4);
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
@@ -264,25 +264,25 @@ export function HomeClient() {
   };
 
   // Hero carousel controls.
-  const featuredWork = SHOWCASE_WORKS[featuredIndex] ?? ARTWORKS[2];
+  const featuredWork = showcaseWorks[featuredIndex] ?? artworks[2];
   const upcomingWork =
-    SHOWCASE_WORKS[(featuredIndex + 1) % SHOWCASE_WORKS.length] ?? ARTWORKS[3];
+    showcaseWorks[(featuredIndex + 1) % Math.max(1, showcaseWorks.length)] ?? artworks[3];
   const previousWork =
-    SHOWCASE_WORKS[(featuredIndex - 1 + SHOWCASE_WORKS.length) % SHOWCASE_WORKS.length] ??
-    ARTWORKS[0];
+    showcaseWorks[(featuredIndex - 1 + showcaseWorks.length) % Math.max(1, showcaseWorks.length)] ??
+    artworks[0];
   const earlierWork =
-    SHOWCASE_WORKS[(featuredIndex - 2 + SHOWCASE_WORKS.length) % SHOWCASE_WORKS.length] ??
-    ARTWORKS[1];
+    showcaseWorks[(featuredIndex - 2 + showcaseWorks.length) % Math.max(1, showcaseWorks.length)] ??
+    artworks[1];
 
   useEffect(() => {
     if (isHeroPaused || selectedArtwork) return;
 
     const id = window.setInterval(() => {
-      setFeaturedIndex((current) => (current + 1) % SHOWCASE_WORKS.length);
+      setFeaturedIndex((current) => (current + 1) % Math.max(1, showcaseWorks.length));
     }, SHOWCASE_ROTATION_MS);
 
     return () => window.clearInterval(id);
-  }, [isHeroPaused, selectedArtwork]);
+  }, [isHeroPaused, selectedArtwork, showcaseWorks.length]);
 
   const directoryRows = [
     {
@@ -565,7 +565,7 @@ export function HomeClient() {
                     <MediumCarouselCard
                       key={medium.id}
                       label={medium.label}
-                      works={getWorksForMedium(medium)}
+                      works={getWorksForMedium(medium, artworks)}
                       startIndex={groupIndex * 4 + itemIndex}
                       sizes="(max-width: 768px) 50vw, 25vw"
                     />
@@ -805,7 +805,7 @@ export function HomeClient() {
 
       <ArtworkModal
         artwork={selectedArtwork}
-        artworks={ARTWORKS}
+        artworks={artworks}
         onClose={() => setSelectedArtwork(null)}
         onSelect={(work) => setSelectedArtwork(work)}
       />

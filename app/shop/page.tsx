@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ShopClient } from '@/components/ShopClient';
 import { ARTIST_PROFILE } from '@/data/artist';
 import { getManagedState } from '@/lib/managed-store';
+import { shopArtworksFromState } from '@/lib/shop-view';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,6 @@ export const metadata: Metadata = {
 };
 
 export default async function ShopPage() {
-  const { artworks } = await getManagedState();
-  return <ShopClient artworks={artworks} />;
+  const state = await getManagedState();
+  return <ShopClient artworks={shopArtworksFromState(state)} />;
 }
