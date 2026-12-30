@@ -9,7 +9,8 @@ import { GalleryImage } from '@/components/GalleryImage';
 import { SearchableSelect } from '@/components/manage/SearchableSelect';
 import { SHIPPING_COUNTRIES, countryName } from '@/lib/shipping-countries';
 import { calculateShippingQuote } from '@/lib/shipping-rates';
-import type { ShippingQuote, ShippingProfile } from '@/lib/shipping-rates';
+import type { ShippingQuote } from '@/lib/shipping-rates';
+import type { ShippingProfile } from '@/lib/shipping-types';
 
 interface ShippingLine {
   artworkId: string;

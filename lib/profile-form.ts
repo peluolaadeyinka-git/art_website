@@ -2,7 +2,7 @@ import { COUNTRY_BY_CODE, SHIPPING_REGIONS } from '@/lib/shipping-countries';
 import { REST_OF_WORLD_CODE } from '@/lib/shipping-rates';
 import type { DestinationRate, ProfileFormValues, ShippingProfile } from '@/lib/shipping-types';
 
-const VALID_REGIONS = new Set(SHIPPING_REGIONS.map((region) => region.id));
+const VALID_REGIONS = new Set<string>(SHIPPING_REGIONS.map((region) => region.id));
 
 export function profileToFormValues(profile: ShippingProfile): ProfileFormValues {
   const row = profile.rates.find((rate) => rate.scope === 'rest_of_world');

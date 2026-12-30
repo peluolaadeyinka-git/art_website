@@ -279,7 +279,9 @@ export function ProfileManager({
       const response = await fetch(`/api/manage/profiles/${encodeURIComponent(profile.id)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...profileToForm(profile), active: !profile.active }),
+        body: JSON.stringify(
+          formToPayload({ ...profileToForm(profile), active: !profile.active }),
+        ),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Unable to update profile status.');

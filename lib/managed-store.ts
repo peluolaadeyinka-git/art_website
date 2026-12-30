@@ -32,7 +32,20 @@ async function readJsonBlob<T>(key: string): Promise<{ found: false } | { found:
   // Always bypass CDN cache for managed JSON so /manage and /shop see saved changes immediately.
   const result = await get(key, { access: ACCESS, useCache: false });
   if (!result || result.statusCode !== 200 || !result.stream) return { found: false };
-  const text = await new Response(result.stream).text();
+  const reader = result.stream.getReader();
+  const chunks: Uint8Array[] = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) chunks.push(value);
+  }
+  const bytes = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  const text = new TextDecoder().decode(bytes);
   return { found: true, data: JSON.parse(text) as T };
 }
 

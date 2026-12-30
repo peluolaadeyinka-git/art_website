@@ -91,7 +91,12 @@ const EXTERNAL_PLATFORMS: ExternalPlatform[] = [
   },
 ];
 
-export function ShopClient({ artworks = ARTWORKS }: { artworks?: Artwork[] }) {
+type ShopArtwork = Artwork & {
+  published?: boolean;
+  shippingProfileId?: string | null;
+};
+
+export function ShopClient({ artworks = ARTWORKS }: { artworks?: ShopArtwork[] }) {
   const [category, setCategory] = useState<ShopCategory>('All');
   const [format, setFormat] = useState<ShopFormat>('All Formats');
   const [medium, setMedium] = useState<ShopMedium>('All Mediums');

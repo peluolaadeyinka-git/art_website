@@ -1,5 +1,5 @@
 import { countryName, regionForCountry } from '@/lib/shipping-countries';
-import type { DestinationRate, ManagedArtwork, ShippingProfile } from '@/lib/shipping-types';
+import type { DestinationRate, ShippingProfile } from '@/lib/shipping-types';
 
 export const REST_OF_WORLD_CODE = 'ROW';
 
@@ -42,10 +42,14 @@ export function findProfileById(
 }
 
 export function getArtworkShippingProfile(
-  artwork: Pick<ManagedArtwork, 'shippingProfileId'> | null | undefined,
+  artwork: object | null | undefined,
   profiles: ShippingProfile[],
 ): ShippingProfile | null {
-  const profile = findProfileById(profiles, artwork?.shippingProfileId);
+  const profileId =
+    artwork && 'shippingProfileId' in artwork
+      ? (artwork as { shippingProfileId?: string | null }).shippingProfileId
+      : null;
+  const profile = findProfileById(profiles, profileId);
   return isActiveShippingProfile(profile) ? profile : null;
 }
 
@@ -96,7 +100,7 @@ export function calculateShippingQuote(
     : undefined;
 
   const restOfWorldRate = getRestOfWorldRate(profile);
-  const matched: DestinationRate | undefined = countryRate ?? regionRate ?? restOfWorldRate;
+  const matched = countryRate ?? regionRate ?? restOfWorldRate ?? undefined;
 
   if (!matched) {
     return {
