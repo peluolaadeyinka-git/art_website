@@ -20,10 +20,13 @@ import {
   verifyTotpCode,
 } from '@/lib/manage-auth-crypto';
 import {
+  AuthStorageBusyError,
   clearRateLimit,
   consumeRateLimit,
+  describeAuthStorageError,
   ENROLLMENT_TTL_MS,
   isAuthStorageConfigured,
+  isAuthStorageError,
   mutateAuthFile,
   readAuthSnapshot,
   RECOVERY_SESSION_TTL_MS,
@@ -70,6 +73,24 @@ function forbiddenResponse(): NextResponse {
   return NextResponse.json(
     { error: 'Invalid request origin or CSRF token.', code: 'CSRF_REJECTED' },
     { status: 403, headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+
+/** Specific, non-sensitive JSON response for auth storage / CAS failures. */
+export function authStorageErrorResponse(error: unknown): NextResponse {
+  if (!isAuthStorageError(error)) {
+    return NextResponse.json(
+      { error: 'Authentication request failed. Please try again.', code: 'AUTH_FAILURE' },
+      { status: 500, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+  const busy = error instanceof AuthStorageBusyError;
+  return NextResponse.json(
+    {
+      error: describeAuthStorageError(error),
+      code: busy ? 'AUTH_STORAGE_BUSY' : 'AUTH_STORAGE_UNAVAILABLE',
+    },
+    { status: 503, headers: { 'Cache-Control': 'no-store' } },
   );
 }
 
@@ -288,10 +309,14 @@ export async function checkAuthRateLimit(
 
 async function clearRateLimitsFor(request: Request, purpose: string): Promise<void> {
   const keys = rateLimitKeys(request, purpose);
-  await mutateAuthFile((data) => {
-    for (const key of keys) clearRateLimit(data, key);
-    return true;
-  });
+  try {
+    await mutateAuthFile((data) => {
+      for (const key of keys) clearRateLimit(data, key);
+      return true;
+    });
+  } catch {
+    // Best-effort cleanup only; rate-limit buckets reset automatically after 15 minutes.
+  }
 }
 
 export interface EnrollmentChallenge {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-helpers';
 import {
+  authStorageErrorResponse,
   clearAuthCookie,
   loginWithRecoveryCode,
   RECOVERY_COOKIE,
@@ -8,7 +9,7 @@ import {
   setAuthCookie,
   verifyAuthRequest,
 } from '@/lib/manage-auth';
-import { isAuthStorageConfigured, RECOVERY_SESSION_TTL_MS } from '@/lib/manage-auth-store';
+import { isAuthStorageConfigured, isAuthStorageError, RECOVERY_SESSION_TTL_MS } from '@/lib/manage-auth-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,7 +46,8 @@ export async function POST(request: Request) {
     );
     clearAuthCookie(response, SESSION_COOKIE);
     return response;
-  } catch {
+  } catch (error) {
+    if (isAuthStorageError(error)) return authStorageErrorResponse(error);
     return apiError('Unable to verify the recovery code at this time.', 500);
   }
 }

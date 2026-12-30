@@ -1,6 +1,32 @@
-import { get, head, put } from '@vercel/blob';
+import { BlobError, BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { readFile, writeFile } from 'node:fs/promises';
 import { AuthConfigError, sha256 } from '@/lib/manage-auth-crypto';
+
+const AUTH_CAS_MAX_ATTEMPTS = 8;
+
+/** Raised when optimistic concurrency retries are exhausted; never overwrites newer state. */
+export class AuthStorageBusyError extends Error {
+  constructor() {
+    super('Authentication storage is busy after repeated concurrent updates. Please try again in a moment.');
+    this.name = 'AuthStorageBusyError';
+  }
+}
+
+/** Never include credential values in client-facing error text. */
+export function describeAuthStorageError(error: unknown): string {
+  const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return raw.replace(/vercel_blob_[a-z0-9_]+/gi, '[REDACTED_TOKEN]').slice(0, 300);
+}
+
+export function isAuthStorageError(error: unknown): boolean {
+  return (
+    error instanceof AuthConfigError ||
+    error instanceof AuthStorageBusyError ||
+    error instanceof BlobError ||
+    (error instanceof Error &&
+      /Vercel Blob|ETag mismatch|Authentication storage|Private authentication Blob/i.test(error.message))
+  );
+}
 
 /**
  * Authentication state lives in a PRIVATE Vercel Blob store, deliberately
@@ -177,9 +203,20 @@ async function writeStore(data: AuthFile, etag: string | undefined): Promise<voi
   });
 }
 
+/**
+ * @vercel/blob 2.x does not set `error.name` on BlobPreconditionFailedError
+ * (it inherits 'Error' from Error.prototype), so checking `name` never matched
+ * and ETag mismatches aborted immediately instead of retrying.
+ */
 function isPreconditionError(error: unknown): boolean {
-  return Boolean(error && typeof error === 'object' && 'name' in error &&
-    (error as { name: string }).name === 'BlobPreconditionFailedError');
+  return (
+    error instanceof BlobPreconditionFailedError ||
+    (error instanceof Error && /Precondition failed: ETag mismatch/i.test(error.message))
+  );
+}
+
+function casBackoffMs(attempt: number): number {
+  return 20 * (attempt + 1) + Math.floor(Math.random() * 25);
 }
 
 let localMutex: Promise<void> = Promise.resolve();
@@ -213,7 +250,10 @@ export async function mutateAuthFile<T>(
     });
   }
 
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  // Every CAS attempt re-reads the latest blob content AND ETag before applying
+  // the mutation, so a legitimate update is never based on stale state and can
+  // never overwrite a newer version written by another request.
+  for (let attempt = 0; attempt < AUTH_CAS_MAX_ATTEMPTS; attempt += 1) {
     const { data, etag } = await readStore();
     pruneExpired(data);
     const result = await mutate(data);
@@ -222,11 +262,13 @@ export async function mutateAuthFile<T>(
       await writeStore(data, etag);
       return result;
     } catch (error) {
-      if (isPreconditionError(error)) continue;
-      throw error;
+      if (!isPreconditionError(error)) throw error;
+      if (attempt < AUTH_CAS_MAX_ATTEMPTS - 1) {
+        await new Promise((resolve) => setTimeout(resolve, casBackoffMs(attempt)));
+      }
     }
   }
-  throw new Error('Authentication storage is busy. Please try again.');
+  throw new AuthStorageBusyError();
 }
 
 export async function readAuthSnapshot(): Promise<AuthFile> {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-helpers';
 import {
+  authStorageErrorResponse,
   clearAuthCookie,
   ENROLLMENT_COOKIE,
   RECOVERY_COOKIE,
@@ -9,7 +10,7 @@ import {
   verifyAndActivateEnrollment,
   verifyAuthRequest,
 } from '@/lib/manage-auth';
-import { isAuthStorageConfigured, SESSION_TTL_MS } from '@/lib/manage-auth-store';
+import { isAuthStorageConfigured, isAuthStorageError, SESSION_TTL_MS } from '@/lib/manage-auth-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,7 +48,8 @@ export async function POST(request: Request) {
     clearAuthCookie(response, ENROLLMENT_COOKIE);
     clearAuthCookie(response, RECOVERY_COOKIE);
     return response;
-  } catch {
+  } catch (error) {
+    if (isAuthStorageError(error)) return authStorageErrorResponse(error);
     return apiError('Unable to complete authenticator setup.', 500);
   }
 }

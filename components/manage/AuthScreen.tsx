@@ -42,9 +42,9 @@ interface Challenge {
 async function readApiError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { error?: string };
-    return body.error || 'Something went wrong. Please try again.';
+    return body.error || `Request failed (${response.status}). Please try again.`;
   } catch {
-    return 'Something went wrong. Please try again.';
+    return `Request failed (${response.status}). Please try again.`;
   }
 }
 
