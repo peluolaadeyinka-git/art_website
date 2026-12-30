@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiError, handleManageApiError } from '@/lib/api-helpers';
-import { getBlobAccess, isBlobConfigured } from '@/lib/managed-store';
+import { getBlobAccess, isBlobConfigured, withBlobAuth } from '@/lib/managed-store';
 import { get } from '@vercel/blob';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,10 @@ export async function GET(
     return apiError('Invalid media path.', 400);
   }
   try {
-    const result = await get(pathname, { access: await getBlobAccess(), useCache: false });
+    const access = await getBlobAccess();
+    const result = await withBlobAuth((auth) =>
+      get(pathname, { ...auth, access, useCache: false }),
+    );
     if (!result || result.statusCode !== 200 || !result.stream) {
       return apiError('Image not found.', 404);
     }

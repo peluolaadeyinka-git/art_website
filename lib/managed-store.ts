@@ -67,22 +67,74 @@ export function blobErrorStatus(error: unknown): number {
   return error instanceof BlobError ? 502 : 500;
 }
 
+type BlobAuth = { token: string } | { storeId: string; oidcToken: string };
+
+let preferredAuth: BlobAuth | null = null;
+let preferredAuthFingerprint: string | null = null;
+
+function availableBlobCredentials(): BlobAuth[] {
+  const candidates: BlobAuth[] = [];
+  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (token) candidates.push({ token });
+  const storeId = process.env.BLOB_STORE_ID?.trim();
+  const oidcToken = process.env.VERCEL_OIDC_TOKEN?.trim();
+  if (storeId && oidcToken) candidates.push({ storeId, oidcToken });
+  return candidates;
+}
+
 function credentialFingerprint(): string {
-  return sha256(
-    `${process.env.BLOB_READ_WRITE_TOKEN?.trim() ?? ''}|` +
-      `${process.env.BLOB_STORE_ID?.trim() ?? ''}|` +
-      `${process.env.VERCEL_OIDC_TOKEN?.trim() ?? ''}`,
-  );
+  return sha256(JSON.stringify(availableBlobCredentials()));
+}
+
+function accessCacheFingerprint(): string {
+  return sha256(`${credentialFingerprint()}|${JSON.stringify(preferredAuth)}`);
+}
+
+/**
+ * Passes credentials explicitly instead of letting the SDK silently prefer a
+ * stale OIDC BLOB_STORE_ID over a newly connected BLOB_READ_WRITE_TOKEN.
+ */
+export async function withBlobAuth<T>(call: (auth: BlobAuth) => Promise<T>): Promise<T> {
+  const candidates = availableBlobCredentials();
+  if (candidates.length === 0) {
+    throw new Error('Persistent storage is not configured. Connect a Vercel Blob store first.');
+  }
+  const fingerprint = credentialFingerprint();
+  const ordered =
+    preferredAuth && preferredAuthFingerprint === fingerprint
+      ? [preferredAuth, ...candidates.filter((candidate) => JSON.stringify(candidate) !== JSON.stringify(preferredAuth))]
+      : candidates;
+  let lastError: unknown;
+  for (const auth of ordered) {
+    try {
+      const result = await call(auth);
+      preferredAuth = auth;
+      preferredAuthFingerprint = fingerprint;
+      return result;
+    } catch (error) {
+      lastError = error;
+      if (
+        !(
+          error instanceof BlobAccessError ||
+          error instanceof BlobStoreNotFoundError ||
+          error instanceof BlobStoreSuspendedError
+        )
+      ) {
+        break;
+      }
+    }
+  }
+  throw lastError;
 }
 
 let accessCache: { fingerprint: string; access: BlobAccess } | null = null;
 
 function cacheBlobAccess(access: BlobAccess): void {
-  accessCache = { fingerprint: credentialFingerprint(), access };
+  accessCache = { fingerprint: accessCacheFingerprint(), access };
 }
 
 function cachedBlobAccess(): BlobAccess | null {
-  return accessCache?.fingerprint === credentialFingerprint() ? accessCache.access : null;
+  return accessCache?.fingerprint === accessCacheFingerprint() ? accessCache.access : null;
 }
 
 function accessFromBlobUrl(url: string): BlobAccess | null {
@@ -104,7 +156,7 @@ function accessFromBlobUrl(url: string): BlobAccess | null {
  */
 async function detectBlobAccessFromStore(): Promise<BlobAccess | null> {
   for (const prefix of [STORE_KEY, 'uploads/', '']) {
-    const listed = await list({ prefix, limit: 1 });
+    const listed = await withBlobAuth((auth) => list({ ...auth, prefix, limit: 1 }));
     for (const blob of listed.blobs ?? []) {
       const detected = accessFromBlobUrl(blob.url);
       if (detected) return detected;
@@ -128,12 +180,15 @@ async function resolveBlobAccess(): Promise<BlobAccess> {
   const writeErrors: string[] = [];
   for (const access of ['public', 'private'] as const) {
     try {
-      await put(STORE_KEY, payload, {
-        access,
-        allowOverwrite: false,
-        contentType: 'application/json; charset=utf-8',
-        cacheControlMaxAge: 60,
-      });
+      await withBlobAuth((auth) =>
+        put(STORE_KEY, payload, {
+          ...auth,
+          access,
+          allowOverwrite: false,
+          contentType: 'application/json; charset=utf-8',
+          cacheControlMaxAge: 60,
+        }),
+      );
       cacheBlobAccess(access);
       return access;
     } catch (error) {
@@ -162,7 +217,9 @@ async function readJsonBlob<T>(
   access: BlobAccess,
 ): Promise<{ found: false } | { found: true; data: T }> {
   // Always bypass CDN cache for managed JSON so /manage and /shop see saved changes immediately.
-  const result = await get(key, { access, useCache: false });
+  const result = await withBlobAuth((auth) =>
+    get(key, { ...auth, access, useCache: false }),
+  );
   if (!result) return { found: false };
   if (result.statusCode !== 200 || !result.stream) {
     throw new Error(`Unexpected Vercel Blob response for ${key}: HTTP ${result.statusCode}`);
@@ -191,12 +248,15 @@ async function writeJsonBlob<T>(
 ): Promise<void> {
   const access = await resolveBlobAccess();
   try {
-    await put(key, JSON.stringify(data, null, 2), {
-      access,
-      allowOverwrite: options.allowOverwrite ?? true,
-      contentType: 'application/json; charset=utf-8',
-      cacheControlMaxAge: 60,
-    });
+    await withBlobAuth((auth) =>
+      put(key, JSON.stringify(data, null, 2), {
+        ...auth,
+        access,
+        allowOverwrite: options.allowOverwrite ?? true,
+        contentType: 'application/json; charset=utf-8',
+        cacheControlMaxAge: 60,
+      }),
+    );
   } catch (error) {
     // If the cached access mode became stale (store replaced), re-detect once.
     if (error instanceof BlobAccessError || error instanceof BlobPreconditionFailedError) {
@@ -204,12 +264,15 @@ async function writeJsonBlob<T>(
       const redetected = await detectBlobAccessFromStore();
       if (redetected && redetected !== access) {
         cacheBlobAccess(redetected);
-        await put(key, JSON.stringify(data, null, 2), {
-          access: redetected,
-          allowOverwrite: options.allowOverwrite ?? true,
-          contentType: 'application/json; charset=utf-8',
-          cacheControlMaxAge: 60,
-        });
+        await withBlobAuth((auth) =>
+          put(key, JSON.stringify(data, null, 2), {
+            ...auth,
+            access: redetected,
+            allowOverwrite: options.allowOverwrite ?? true,
+            contentType: 'application/json; charset=utf-8',
+            cacheControlMaxAge: 60,
+          }),
+        );
         return;
       }
     }
@@ -441,12 +504,15 @@ export async function uploadArtworkImage(file: File): Promise<{ url: string; pat
           : '.jpg';
   const pathname = `uploads/${Date.now()}-${crypto.randomUUID()}${ext}`;
   const access = await resolveBlobAccess();
-  const result = await put(pathname, file, {
-    access,
-    addRandomSuffix: false,
-    contentType: file.type,
-    cacheControlMaxAge: 31536000,
-  });
+  const result = await withBlobAuth((auth) =>
+    put(pathname, file, {
+      ...auth,
+      access,
+      addRandomSuffix: false,
+      contentType: file.type,
+      cacheControlMaxAge: 31536000,
+    }),
+  );
   // Private Blob URLs require an Authorization header, so browsers cannot load
   // them directly. Serve private uploads through the read-only media proxy.
   const url =
@@ -461,7 +527,7 @@ export async function deleteUploadedImage(url: string | null | undefined): Promi
       ? '/' + url.slice('/api/media/'.length).split('?')[0]
       : new URL(url).pathname;
     if (pathname.startsWith('/uploads/')) {
-      await del(pathname);
+      await withBlobAuth((auth) => del(pathname, auth));
     }
   } catch {
     // Ignore invalid or external URLs.
