@@ -66,10 +66,11 @@ function emptyAuthFile(): AuthFile {
 function privateCredentials() {
   const token = process.env.MANAGE_AUTH_BLOB_TOKEN?.trim();
   const storeId = process.env.MANAGE_AUTH_BLOB_STORE_ID?.trim();
-  const oidcToken = process.env.VERCEL_OIDC_TOKEN?.trim();
 
   if (token) return { token } as const;
-  if (storeId && oidcToken) return { storeId, oidcToken } as const;
+  // Pass only storeId so @vercel/blob resolves and refreshes the rotating OIDC
+  // token automatically (request header on Vercel Functions, env var locally).
+  if (storeId) return { storeId } as const;
   throw new AuthConfigError('Private authentication Blob storage is not configured.');
 }
 

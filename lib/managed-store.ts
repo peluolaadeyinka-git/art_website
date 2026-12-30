@@ -31,12 +31,11 @@ const STORE_KEY = 'managed/store.json';
 type BlobAccess = 'public' | 'private';
 
 const SETUP_MESSAGE =
-  'Persistent storage is not connected yet. In Vercel, create a Blob store for this project and connect it with the BLOB_READ_WRITE_TOKEN (or BLOB_STORE_ID + VERCEL_OIDC_TOKEN) environment variable. Until then, the management page shows read-only starter data and changes cannot be saved.';
+  'Persistent storage is not connected yet. In Vercel, connect a Blob store to this project using OIDC (BLOB_STORE_ID) or set BLOB_READ_WRITE_TOKEN. Until then, the management page shows read-only starter data and changes cannot be saved.';
 
 export function isBlobConfigured(): boolean {
   return Boolean(
-    process.env.BLOB_READ_WRITE_TOKEN ||
-      (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN),
+    blobStoreId() || process.env.BLOB_READ_WRITE_TOKEN?.trim(),
   );
 }
 
@@ -67,18 +66,39 @@ export function blobErrorStatus(error: unknown): number {
   return error instanceof BlobError ? 502 : 500;
 }
 
-type BlobAuth = { token: string } | { storeId: string; oidcToken: string };
+type BlobAuth = { token: string } | { storeId: string };
 
 let preferredAuth: BlobAuth | null = null;
 let preferredAuthFingerprint: string | null = null;
 
+/**
+ * Vercel adds `BLOB_STORE_ID` when a store is connected with the default prefix,
+ * or `<PREFIX>_STORE_ID` (here `BLOB_READ_WRITE_TOKEN_STORE_ID`) when the project
+ * uses a custom variable prefix. The SDK only reads `BLOB_STORE_ID` automatically,
+ * so pass the prefixed store ID explicitly on every SDK call.
+ */
+export function blobStoreId(): string | null {
+  return (
+    process.env.BLOB_STORE_ID?.trim() ||
+    process.env.BLOB_READ_WRITE_TOKEN_STORE_ID?.trim() ||
+    null
+  );
+}
+
+function blobStoreIdSource(): string {
+  return process.env.BLOB_STORE_ID?.trim()
+    ? 'BLOB_STORE_ID'
+    : 'BLOB_READ_WRITE_TOKEN_STORE_ID';
+}
+
 function availableBlobCredentials(): BlobAuth[] {
   const candidates: BlobAuth[] = [];
+  const storeId = blobStoreId();
+  // Pass only `storeId` (never an explicit `oidcToken`) so @vercel/blob reads and
+  // refreshes the rotating OIDC token automatically on every request.
+  if (storeId) candidates.push({ storeId });
   const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
   if (token) candidates.push({ token });
-  const storeId = process.env.BLOB_STORE_ID?.trim();
-  const oidcToken = process.env.VERCEL_OIDC_TOKEN?.trim();
-  if (storeId && oidcToken) candidates.push({ storeId, oidcToken });
   return candidates;
 }
 
@@ -91,8 +111,9 @@ function accessCacheFingerprint(): string {
 }
 
 /**
- * Passes credentials explicitly instead of letting the SDK silently prefer a
- * stale OIDC BLOB_STORE_ID over a newly connected BLOB_READ_WRITE_TOKEN.
+ * Prefers OIDC for the connected store (which outranks the older static token),
+ * with an explicit BLOB_READ_WRITE_TOKEN fallback that does not revoke or alter
+ * the old credential.
  */
 export async function withBlobAuth<T>(call: (auth: BlobAuth) => Promise<T>): Promise<T> {
   const candidates = availableBlobCredentials();
@@ -106,7 +127,7 @@ export async function withBlobAuth<T>(call: (auth: BlobAuth) => Promise<T>): Pro
       : candidates;
   let lastError: unknown;
   for (const auth of ordered) {
-    const source = 'token' in auth ? 'BLOB_READ_WRITE_TOKEN' : 'BLOB_STORE_ID + VERCEL_OIDC_TOKEN';
+    const source = 'token' in auth ? 'BLOB_READ_WRITE_TOKEN' : `OIDC (${blobStoreIdSource()})`;
     try {
       const result = await call(auth);
       preferredAuth = auth;
