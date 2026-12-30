@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { apiError, errorMessage } from '@/lib/api-helpers';
+import { apiError, handleManageApiError } from '@/lib/api-helpers';
 import { requireManageAccess } from '@/lib/manage-auth';
 import { createProfileRecord, isBlobConfigured } from '@/lib/managed-store';
 import { validateProfilePayload } from '@/lib/profile-form';
@@ -17,6 +17,6 @@ export async function POST(request: Request) {
     const profile = await createProfileRecord(validateProfilePayload(raw));
     return NextResponse.json({ profile }, { status: 201 });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }

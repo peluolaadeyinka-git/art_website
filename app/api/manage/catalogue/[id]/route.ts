@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { apiError, errorMessage, readArtworkRequest } from '@/lib/api-helpers';
+import { apiError, handleManageApiError, readArtworkRequest } from '@/lib/api-helpers';
 import { validateCataloguePayload } from '@/lib/artwork-form';
 import { requireManageAccess } from '@/lib/manage-auth';
 import {
@@ -26,7 +26,7 @@ export async function PUT(
     const artwork = await updateCatalogueRecord(id, validated, file);
     return NextResponse.json({ artwork });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }
 
@@ -56,6 +56,6 @@ export async function DELETE(
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }

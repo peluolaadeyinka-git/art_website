@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { apiError, errorMessage } from '@/lib/api-helpers';
+import { apiError, handleManageApiError } from '@/lib/api-helpers';
 import { validateListingPayload } from '@/lib/listing-form';
 import { requireManageAccess } from '@/lib/manage-auth';
 import { createShopListingRecord, isBlobConfigured } from '@/lib/managed-store';
@@ -20,6 +20,6 @@ export async function POST(request: Request) {
     const listing = await createShopListingRecord(catalogueId, validated);
     return NextResponse.json({ listing }, { status: 201 });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }

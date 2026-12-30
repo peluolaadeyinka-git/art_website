@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { apiError, errorMessage } from '@/lib/api-helpers';
+import { apiError, handleManageApiError } from '@/lib/api-helpers';
 import { requireManageAccess } from '@/lib/manage-auth';
 import { deleteProfileRecord, isBlobConfigured, updateProfileRecord } from '@/lib/managed-store';
 import { validateProfilePayload } from '@/lib/profile-form';
@@ -21,7 +21,7 @@ export async function PUT(
     const profile = await updateProfileRecord(id, validateProfilePayload(raw));
     return NextResponse.json({ profile });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }
 
@@ -46,6 +46,6 @@ export async function DELETE(
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }

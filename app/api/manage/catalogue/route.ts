@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { apiError, errorMessage, readArtworkRequest } from '@/lib/api-helpers';
+import { apiError, handleManageApiError, readArtworkRequest } from '@/lib/api-helpers';
 import { validateCataloguePayload } from '@/lib/artwork-form';
 import { requireManageAccess } from '@/lib/manage-auth';
 import { createCatalogueRecord, isBlobConfigured } from '@/lib/managed-store';
@@ -18,6 +18,6 @@ export async function POST(request: Request) {
     const artwork = await createCatalogueRecord(validated, file);
     return NextResponse.json({ artwork }, { status: 201 });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }

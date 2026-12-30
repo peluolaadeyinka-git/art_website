@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { apiError, errorMessage } from '@/lib/api-helpers';
+import { apiError, handleManageApiError } from '@/lib/api-helpers';
 import { validateListingPayload } from '@/lib/listing-form';
 import { requireManageAccess } from '@/lib/manage-auth';
 import {
@@ -26,7 +26,7 @@ export async function PUT(
     const listing = await updateShopListingRecord(id, validated);
     return NextResponse.json({ listing });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }
 
@@ -44,6 +44,6 @@ export async function DELETE(
     await deleteShopListingRecord(id);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }

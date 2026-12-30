@@ -1,4 +1,6 @@
+import { BlobError } from '@vercel/blob';
 import { NextResponse } from 'next/server';
+import { blobErrorStatus, describeBlobError } from '@/lib/managed-store';
 
 export function apiError(message: string, status = 400, extra?: Record<string, unknown>) {
   return NextResponse.json({ error: message, ...extra }, { status });
@@ -7,6 +9,20 @@ export function apiError(message: string, status = 400, extra?: Record<string, u
 export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return 'An unexpected error occurred.';
+}
+
+/** Returns real HTTP status and diagnostic detail for Blob failures, 400 for validation errors. */
+export function handleManageApiError(error: unknown): NextResponse {
+  const message = errorMessage(error);
+  const isStorageError =
+    error instanceof BlobError ||
+    /Persistent storage|Vercel Blob|Blob store/i.test(message);
+  if (isStorageError) {
+    const detail = describeBlobError(error);
+    console.error('Managed store API failure:', detail);
+    return apiError(detail, blobErrorStatus(error));
+  }
+  return apiError(describeBlobError(error), 400);
 }
 
 /** Artwork create/update requests carry JSON in a `data` field and an optional `image` file. */

@@ -25,6 +25,6 @@ export default async function ManagePage() {
     return <AuthScreen initialStatus={{ ...status, csrfToken: null }} />;
   }
 
-  const initialState = await getManagedState();
+  const initialState = await getManagedState({ strict: true });
   return <ManageWorkspace initialState={initialState} />;
 }

@@ -1,4 +1,16 @@
-import { del, get, put } from '@vercel/blob';
+import {
+  BlobAccessError,
+  BlobError,
+  BlobNotFoundError,
+  BlobPreconditionFailedError,
+  BlobStoreNotFoundError,
+  BlobStoreSuspendedError,
+  del,
+  get,
+  list,
+  put,
+} from '@vercel/blob';
+import { sha256 } from '@/lib/manage-auth-crypto';
 import { ARTWORKS } from '@/data/artworks';
 import { nextCatalogCode, parseDimensions } from '@/lib/artwork-form';
 import type { CatalogueEditableFields } from '@/lib/artwork-form';
@@ -16,10 +28,10 @@ import { shopArtworksFromState } from '@/lib/shop-view';
 
 /** One JSON blob holds the catalogue, shop listings and shipping profiles together. */
 const STORE_KEY = 'managed/store.json';
-const ACCESS = 'public' as const;
+type BlobAccess = 'public' | 'private';
 
 const SETUP_MESSAGE =
-  'Persistent storage is not connected yet. In Vercel, create a Public Blob store for this project and connect it with the BLOB_READ_WRITE_TOKEN (or BLOB_STORE_ID + VERCEL_OIDC_TOKEN) environment variable. Until then, the management page shows read-only starter data and changes cannot be saved.';
+  'Persistent storage is not connected yet. In Vercel, create a Blob store for this project and connect it with the BLOB_READ_WRITE_TOKEN (or BLOB_STORE_ID + VERCEL_OIDC_TOKEN) environment variable. Until then, the management page shows read-only starter data and changes cannot be saved.';
 
 export function isBlobConfigured(): boolean {
   return Boolean(
@@ -32,10 +44,129 @@ export function getStorageMessage(): string | null {
   return isBlobConfigured() ? null : SETUP_MESSAGE;
 }
 
-async function readJsonBlob<T>(key: string): Promise<{ found: false } | { found: true; data: T }> {
+/** Never include credential values in client-facing or logged error text. */
+export function describeBlobError(error: unknown): string {
+  const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return raw.replace(/vercel_blob_[a-z0-9_]+/gi, '[REDACTED_TOKEN]').slice(0, 400);
+}
+
+/** Suggested HTTP status for a Blob failure surfaced by a management API route. */
+export function blobErrorStatus(error: unknown): number {
+  if (
+    error instanceof BlobAccessError ||
+    error instanceof BlobStoreNotFoundError ||
+    error instanceof BlobStoreSuspendedError
+  ) {
+    return 503;
+  }
+  if (error instanceof BlobNotFoundError) return 404;
+  if (!isBlobConfigured()) return 503;
+  if (error instanceof Error && /Unable to initialize Vercel Blob store/i.test(error.message)) {
+    return 503;
+  }
+  return error instanceof BlobError ? 502 : 500;
+}
+
+function credentialFingerprint(): string {
+  return sha256(
+    `${process.env.BLOB_READ_WRITE_TOKEN?.trim() ?? ''}|` +
+      `${process.env.BLOB_STORE_ID?.trim() ?? ''}|` +
+      `${process.env.VERCEL_OIDC_TOKEN?.trim() ?? ''}`,
+  );
+}
+
+let accessCache: { fingerprint: string; access: BlobAccess } | null = null;
+
+function cacheBlobAccess(access: BlobAccess): void {
+  accessCache = { fingerprint: credentialFingerprint(), access };
+}
+
+function cachedBlobAccess(): BlobAccess | null {
+  return accessCache?.fingerprint === credentialFingerprint() ? accessCache.access : null;
+}
+
+function accessFromBlobUrl(url: string): BlobAccess | null {
+  try {
+    const hostname = new URL(url).hostname;
+    if (hostname.endsWith('.public.blob.vercel-storage.com')) return 'public';
+    if (hostname.endsWith('.private.blob.vercel-storage.com')) return 'private';
+    // Custom domain or proxy URL; try public first, then private on explicit denial.
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Detects the connected store's access mode from existing Blob metadata without
+ * guessing. This supports both Public and Private Vercel Blob stores, which use
+ * different hostnames and require matching `access` on every SDK call.
+ */
+async function detectBlobAccessFromStore(): Promise<BlobAccess | null> {
+  for (const prefix of [STORE_KEY, 'uploads/', '']) {
+    const listed = await list({ prefix, limit: 1 });
+    for (const blob of listed.blobs ?? []) {
+      const detected = accessFromBlobUrl(blob.url);
+      if (detected) return detected;
+    }
+  }
+  return null;
+}
+
+async function resolveBlobAccess(): Promise<BlobAccess> {
+  const cached = cachedBlobAccess();
+  if (cached) return cached;
+  const detected = await detectBlobAccessFromStore();
+  if (detected) {
+    cacheBlobAccess(detected);
+    return detected;
+  }
+  // Store has no objects yet: seed once with conditional create (never overwrite),
+  // trying public first and falling back only when the store rejects public writes.
+  const seed = seedManagedData();
+  const payload = JSON.stringify(seed, null, 2);
+  const writeErrors: string[] = [];
+  for (const access of ['public', 'private'] as const) {
+    try {
+      await put(STORE_KEY, payload, {
+        access,
+        allowOverwrite: false,
+        contentType: 'application/json; charset=utf-8',
+        cacheControlMaxAge: 60,
+      });
+      cacheBlobAccess(access);
+      return access;
+    } catch (error) {
+      if (error instanceof BlobPreconditionFailedError) {
+        // Another invocation created the object concurrently; re-detect from store.
+        const concurrent = await detectBlobAccessFromStore();
+        if (concurrent) {
+          cacheBlobAccess(concurrent);
+          return concurrent;
+        }
+      }
+      writeErrors.push(`${access}: ${describeBlobError(error)}`);
+    }
+  }
+  throw new Error(
+    `Unable to initialize Vercel Blob store (managed/store.json): ${writeErrors.join(' | ')}`,
+  );
+}
+
+export async function getBlobAccess(): Promise<BlobAccess> {
+  return resolveBlobAccess();
+}
+
+async function readJsonBlob<T>(
+  key: string,
+  access: BlobAccess,
+): Promise<{ found: false } | { found: true; data: T }> {
   // Always bypass CDN cache for managed JSON so /manage and /shop see saved changes immediately.
-  const result = await get(key, { access: ACCESS, useCache: false });
-  if (!result || result.statusCode !== 200 || !result.stream) return { found: false };
+  const result = await get(key, { access, useCache: false });
+  if (!result) return { found: false };
+  if (result.statusCode !== 200 || !result.stream) {
+    throw new Error(`Unexpected Vercel Blob response for ${key}: HTTP ${result.statusCode}`);
+  }
   const reader = result.stream.getReader();
   const chunks: Uint8Array[] = [];
   for (;;) {
@@ -53,13 +184,37 @@ async function readJsonBlob<T>(key: string): Promise<{ found: false } | { found:
   return { found: true, data: JSON.parse(text) as T };
 }
 
-async function writeJsonBlob<T>(key: string, data: T): Promise<void> {
-  await put(key, JSON.stringify(data, null, 2), {
-    access: ACCESS,
-    allowOverwrite: true,
-    contentType: 'application/json; charset=utf-8',
-    cacheControlMaxAge: 60,
-  });
+async function writeJsonBlob<T>(
+  key: string,
+  data: T,
+  options: { allowOverwrite?: boolean } = {},
+): Promise<void> {
+  const access = await resolveBlobAccess();
+  try {
+    await put(key, JSON.stringify(data, null, 2), {
+      access,
+      allowOverwrite: options.allowOverwrite ?? true,
+      contentType: 'application/json; charset=utf-8',
+      cacheControlMaxAge: 60,
+    });
+  } catch (error) {
+    // If the cached access mode became stale (store replaced), re-detect once.
+    if (error instanceof BlobAccessError || error instanceof BlobPreconditionFailedError) {
+      accessCache = null;
+      const redetected = await detectBlobAccessFromStore();
+      if (redetected && redetected !== access) {
+        cacheBlobAccess(redetected);
+        await put(key, JSON.stringify(data, null, 2), {
+          access: redetected,
+          allowOverwrite: options.allowOverwrite ?? true,
+          contentType: 'application/json; charset=utf-8',
+          cacheControlMaxAge: 60,
+        });
+        return;
+      }
+    }
+    throw error;
+  }
 }
 
 function defaultShippingProfile(): ShippingProfile {
@@ -202,15 +357,32 @@ function normalizeData(data: LegacyStoredData | null): ManagedData {
 }
 
 async function initializeBlobData(): Promise<ManagedData> {
-  const stored = await readJsonBlob<LegacyStoredData>(STORE_KEY);
+  // Detects the store's public/private access mode and seeds once (conditional
+  // create only) when managed/store.json does not exist yet.
+  const access = await resolveBlobAccess();
+  const stored = await readJsonBlob<LegacyStoredData>(STORE_KEY, access);
   if (stored.found) return normalizeData(stored.data);
   const seed = seedManagedData();
-  await writeJsonBlob(STORE_KEY, seed);
-  return seed;
+  try {
+    // Never overwrite an existing store: allowOverwrite: false makes seeding
+    // conditional on the object still being absent.
+    await writeJsonBlob(STORE_KEY, seed, { allowOverwrite: false });
+    return seed;
+  } catch (error) {
+    if (error instanceof BlobPreconditionFailedError) {
+      const concurrent = await readJsonBlob<LegacyStoredData>(STORE_KEY, access);
+      if (concurrent.found) return normalizeData(concurrent.data);
+    }
+    throw error;
+  }
 }
 
-/** Single source of truth for /manage, the gallery catalogue and the public shop. */
-export async function getManagedState(): Promise<ManageState> {
+/**
+ * Single source of truth for /manage, the gallery catalogue and the public shop.
+ * `strict: true` (management endpoints) never substitutes starter data on a failed
+ * read; public pages may show read-only starter data with an explicit warning.
+ */
+export async function getManagedState(options: { strict?: boolean } = {}): Promise<ManageState> {
   const configured = isBlobConfigured();
   if (!configured) {
     return { ...seedManagedData(), configured: false, storageMessage: SETUP_MESSAGE };
@@ -218,13 +390,12 @@ export async function getManagedState(): Promise<ManageState> {
   try {
     return { ...(await initializeBlobData()), configured: true, storageMessage: null };
   } catch (error) {
-    console.error('Failed to read managed store:', error);
-    return {
-      ...seedManagedData(),
-      configured: true,
-      storageMessage:
-        'Persistent storage could not be read. The website is showing starter catalogue data until the Blob connection is restored.',
-    };
+    const detail = describeBlobError(error);
+    console.error(`Failed to read managed store (${STORE_KEY}):`, detail);
+    const message = `Persistent storage could not be read (${detail}). Existing persistent data was not modified and starter data was not substituted.`;
+    return options.strict
+      ? { catalogue: [], shopListings: [], profiles: [], configured: true, storageMessage: message }
+      : { ...seedManagedData(), configured: true, storageMessage: message };
   }
 }
 
@@ -237,6 +408,8 @@ async function readConfiguredData(): Promise<ManagedData> {
   if (!isBlobConfigured()) {
     throw new Error('Persistent storage is not configured. Connect a Vercel Blob store first.');
   }
+  // Throws on any Blob read failure so a failed read can never lead to writes
+  // against starter data or overwrite an existing valid store.
   return initializeBlobData();
 }
 
@@ -267,21 +440,28 @@ export async function uploadArtworkImage(file: File): Promise<{ url: string; pat
           ? '.avif'
           : '.jpg';
   const pathname = `uploads/${Date.now()}-${crypto.randomUUID()}${ext}`;
+  const access = await resolveBlobAccess();
   const result = await put(pathname, file, {
-    access: ACCESS,
+    access,
     addRandomSuffix: false,
     contentType: file.type,
     cacheControlMaxAge: 31536000,
   });
-  return { url: result.url, pathname: result.pathname };
+  // Private Blob URLs require an Authorization header, so browsers cannot load
+  // them directly. Serve private uploads through the read-only media proxy.
+  const url =
+    access === 'private' ? `/api/media/${pathname.replace(/^\/+/, '')}` : result.url;
+  return { url, pathname: result.pathname };
 }
 
 export async function deleteUploadedImage(url: string | null | undefined): Promise<void> {
   if (!url || !isBlobConfigured()) return;
   try {
-    const parsed = new URL(url);
-    if (parsed.pathname.startsWith('/uploads/')) {
-      await del(url);
+    const pathname = url.startsWith('/api/media/')
+      ? '/' + url.slice('/api/media/'.length).split('?')[0]
+      : new URL(url).pathname;
+    if (pathname.startsWith('/uploads/')) {
+      await del(pathname);
     }
   } catch {
     // Ignore invalid or external URLs.

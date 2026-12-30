@@ -44,6 +44,13 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/api/media/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, noimageindex, noarchive' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
+      {
         source: '/manage',
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },

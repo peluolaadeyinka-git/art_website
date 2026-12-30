@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { apiError, errorMessage } from '@/lib/api-helpers';
+import { apiError, handleManageApiError } from '@/lib/api-helpers';
 import { requireManageAccess } from '@/lib/manage-auth';
 import { duplicateProfileRecord, isBlobConfigured } from '@/lib/managed-store';
 
@@ -19,6 +19,6 @@ export async function POST(
     const profile = await duplicateProfileRecord(id);
     return NextResponse.json({ profile }, { status: 201 });
   } catch (error) {
-    return apiError(errorMessage(error), 400);
+    return handleManageApiError(error);
   }
 }
