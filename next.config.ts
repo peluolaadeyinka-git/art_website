@@ -48,6 +48,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
           { key: 'Cache-Control', value: 'no-store' },
+          { key: 'Vary', value: 'Cookie' },
         ],
       },
       {
@@ -55,6 +56,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
           { key: 'Cache-Control', value: 'no-store' },
+          { key: 'Vary', value: 'Cookie' },
         ],
       },
     ];

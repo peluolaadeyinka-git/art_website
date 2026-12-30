@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2, LogOut, RefreshCw } from 'lucide-react';
 import type { ManageState } from '@/lib/managed-types';
 import { shopArtworksFromState } from '@/lib/shop-view';
 import { CatalogueManager } from '@/components/manage/CatalogueManager';
@@ -38,13 +38,41 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
     setFeedback({ tone, message });
   }, []);
 
+  const logout = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const statusResponse = await fetch('/api/manage/auth/status', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      const status = (await statusResponse.json()) as { csrfToken: string | null };
+      const response = await fetch('/api/manage/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(status.csrfToken ? { 'X-Manage-CSRF': status.csrfToken } : {}),
+        },
+        body: '{}',
+      });
+      if (!response.ok) throw new Error('Unable to end your session.');
+      window.location.replace('/manage');
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        message: error instanceof Error ? error.message : 'Unable to end your session.',
+      });
+      setRefreshing(false);
+    }
+  }, []);
+
   const shopArtworks = shopArtworksFromState(state);
 
   return (
     <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-12 md:py-16 space-y-12">
       <div className="border-b border-[#2A2A28] pb-8 space-y-4">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#8E8E8A]">
-          Private Studio Workspace · Noindex · Stage 1 (No Authentication)
+          Private Studio Workspace · Noindex · Google Authenticator Protected
         </p>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-2">
@@ -57,19 +85,25 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
               including sale prices, availability and shipping profiles.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={refreshing}
-            className={SECONDARY_BUTTON}
-          >
-            {refreshing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <RefreshCw className="w-3.5 h-3.5" />
-            )}
-            Reload Data
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={refreshing}
+              className={SECONDARY_BUTTON}
+            >
+              {refreshing ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="w-3.5 h-3.5" />
+              )}
+              Reload Data
+            </button>
+            <button type="button" onClick={logout} className={SECONDARY_BUTTON}>
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out
+            </button>
+          </div>
         </div>
 
         <nav
@@ -91,9 +125,9 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
           ))}
         </nav>
 
-        <p className="text-[11px] text-[#FDE68A] max-w-2xl leading-relaxed">
-          This page is not authenticated or protected. Its obscure URL and noindex metadata only
-          discourage search indexing — they do not prevent access by anyone who knows the address.
+        <p className="text-[11px] text-[#8E8E8A] max-w-2xl leading-relaxed">
+          Access is protected server-side with Google Authenticator. Sign out when finished; no
+          authentication credentials are stored in the browser.
         </p>
       </div>
 
