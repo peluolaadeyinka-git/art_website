@@ -7,6 +7,7 @@ import { shopArtworksFromState } from '@/lib/shop-view';
 import { CatalogueManager } from '@/components/manage/CatalogueManager';
 import { ShopListingManager } from '@/components/manage/ShopListingManager';
 import { ProfileManager } from '@/components/manage/ProfileManager';
+import { BackupManager } from '@/components/manage/BackupManager';
 import { Notice, SECONDARY_BUTTON } from '@/components/manage/ui';
 
 interface Feedback {
@@ -114,6 +115,7 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
             { href: '#artwork-catalogue', label: '01 · Artwork Catalogue' },
             { href: '#shop-management', label: '02 · Shop Management' },
             { href: '#shipping-profiles', label: '03 · Shipping Profiles' },
+            { href: '#backup-restore', label: '04 · Backup & Snapshot' },
           ].map((link) => (
             <a
               key={link.href}
@@ -178,6 +180,10 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
           onRefresh={refresh}
           onNotify={notify}
         />
+      </div>
+
+      <div id="backup-restore" className="border-t border-[#2A2A28] pt-12">
+        <BackupManager onNotify={notify} />
       </div>
     </div>
   );
