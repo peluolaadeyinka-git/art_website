@@ -5,7 +5,8 @@ import {
   isBlobConfigured,
   withBlobAuth,
 } from '@/lib/managed-store';
-import type { ManagedData } from '@/lib/managed-types';
+import type { CatalogueArtwork, ManagedData, ShopListing } from '@/lib/managed-types';
+import type { ShippingProfile } from '@/lib/shipping-types';
 
 /** Explicit phrase required before any backup can be restored over live data. */
 export const RESTORE_CONFIRMATION = 'RESTORE LIVE DATA';
@@ -58,6 +59,78 @@ export async function createLiveBackup(): Promise<LiveBackup> {
 export function backupExportFilename(now = new Date()): string {
   const date = now.toISOString().slice(0, 10);
   return `kpeluola-live-backup-${date}.json`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function assertUniqueIds(items: Array<{ id: unknown }>, label: string): void {
+  const seen = new Set<string>();
+  for (const item of items) {
+    if (typeof item.id !== 'string' || !item.id) {
+      throw new Error(`Backup ${label} entry is missing a valid id.`);
+    }
+    if (seen.has(item.id)) {
+      throw new Error(`Backup ${label} contains duplicate id "${item.id}".`);
+    }
+    seen.add(item.id);
+  }
+}
+
+/**
+ * Validates an exported backup before any restore. Returns the exact records
+ * from the backup — never adds starter data, deduplicates or deletes records.
+ */
+export function validateBackupForRestore(payload: unknown): ManagedData {
+  if (!isRecord(payload)) throw new Error('Invalid backup file.');
+  if (payload.format !== LIVE_BACKUP_FORMAT) {
+    throw new Error('Unrecognized backup format; restore was refused.');
+  }
+  const data = payload.data;
+  if (!isRecord(data)) throw new Error('Backup is missing live store data.');
+  if (
+    !Array.isArray(data.catalogue) ||
+    !Array.isArray(data.shopListings) ||
+    !Array.isArray(data.profiles)
+  ) {
+    throw new Error('Backup must include catalogue, shopListings and profiles arrays.');
+  }
+  if (data.catalogue.length === 0) {
+    throw new Error('Backup catalogue is empty; restore was refused.');
+  }
+
+  const catalogue = data.catalogue as CatalogueArtwork[];
+  const shopListings = data.shopListings as ShopListing[];
+  const profiles = data.profiles as ShippingProfile[];
+
+  assertUniqueIds(catalogue, 'catalogue');
+  assertUniqueIds(shopListings, 'shop listing');
+  assertUniqueIds(profiles, 'shipping profile');
+
+  const catalogueIds = new Set(catalogue.map((work) => work.id));
+  const profileIds = new Set(profiles.map((profile) => profile.id));
+
+  for (const work of catalogue) {
+    if (typeof work.title !== 'string' || typeof work.image !== 'string' || !work.image) {
+      throw new Error(`Backup catalogue entry "${work.id}" is missing title or image.`);
+    }
+  }
+  for (const listing of shopListings) {
+    if (!catalogueIds.has(listing.catalogueId)) {
+      throw new Error(`Backup listing "${listing.id}" references a missing catalogue artwork.`);
+    }
+    if (listing.shippingProfileId && !profileIds.has(listing.shippingProfileId)) {
+      throw new Error(`Backup listing "${listing.id}" references a missing shipping profile.`);
+    }
+  }
+  for (const profile of profiles) {
+    if (typeof profile.name !== 'string' || !Array.isArray(profile.rates)) {
+      throw new Error(`Backup shipping profile "${profile.id}" is invalid.`);
+    }
+  }
+
+  return { catalogue, shopListings, profiles };
 }
 
 export { describeBlobError };

@@ -126,6 +126,14 @@ export default async function RootLayout({
           >
             <TermsConsentProvider initialAccepted={termsAccepted}>
               <SiteHeader />
+              {managedState.storageMessage && (
+                <div
+                  role="alert"
+                  className="border-b border-[#7F1D1D] bg-[#450A0A] px-6 py-3 text-center text-xs leading-relaxed text-[#FCA5A5]"
+                >
+                  {managedState.storageMessage}
+                </div>
+              )}
               <main className="flex-1">{children}</main>
               <SiteFooter />
               <CartDrawer />

@@ -133,9 +133,7 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
         </p>
       </div>
 
-      {!state.configured && state.storageMessage && (
-        <Notice tone="warning">{state.storageMessage}</Notice>
-      )}
+      {state.storageMessage && <Notice tone="warning">{state.storageMessage}</Notice>}
 
       {feedback && (
         <Notice tone={feedback.tone}>
@@ -183,7 +181,7 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
       </div>
 
       <div id="backup-restore" className="border-t border-[#2A2A28] pt-12">
-        <BackupManager onNotify={notify} />
+        <BackupManager onNotify={notify} onRefresh={refresh} />
       </div>
     </div>
   );

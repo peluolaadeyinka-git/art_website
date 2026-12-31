@@ -200,8 +200,14 @@ async function resolveBlobAccess(): Promise<BlobAccess> {
     cacheBlobAccess(detected);
     return detected;
   }
-  // Store has no objects yet: seed once with conditional create (never overwrite),
-  // trying public first and falling back only when the store rejects public writes.
+  // Only a completely empty store may be seeded once with conditional create
+  // (never overwrite). If other blobs already exist, do not re-seed a live store.
+  const existing = await withBlobAuth((auth) => list({ ...auth, limit: 1 }));
+  if ((existing.blobs ?? []).length > 0) {
+    throw new Error(
+      `Vercel Blob store is not empty but ${STORE_KEY} is missing; starter data was not written.`,
+    );
+  }
   const seed = seedManagedData();
   const payload = JSON.stringify(seed, null, 2);
   const writeErrors: string[] = [];
@@ -268,7 +274,7 @@ async function readJsonBlob<T>(
   return { found: true, data: JSON.parse(text) as T };
 }
 
-async function writeJsonBlob<T>(
+export async function writeJsonBlob<T>(
   key: string,
   data: T,
   options: { allowOverwrite?: boolean } = {},
@@ -378,11 +384,13 @@ type LegacyStoredData = {
   profiles?: ShippingProfile[];
 };
 
-/** Normalizes stored data and transparently migrates the earlier single-array shape. */
+/** Normalizes stored data without ever substituting starter data for live records. */
 function normalizeData(data: LegacyStoredData | null): ManagedData {
-  const seed = seedManagedData();
+  if (!data || typeof data !== 'object') {
+    throw new Error('Stored managed data is empty or invalid; existing Blob data was not replaced.');
+  }
   const now = new Date().toISOString();
-  const profiles = Array.isArray(data?.profiles) ? data.profiles : seed.profiles;
+  const profiles = Array.isArray(data.profiles) ? data.profiles : [];
 
   let catalogue: CatalogueArtwork[];
   let shopListings: ShopListing[];
@@ -437,7 +445,9 @@ function normalizeData(data: LegacyStoredData | null): ManagedData {
         updatedAt: work.updatedAt ?? now,
       }));
   } else {
-    return seed;
+    throw new Error(
+      'Stored managed data has no catalogue or artworks array; existing Blob data was not replaced.',
+    );
   }
 
   const catalogueIds = new Set(catalogue.map((work) => work.id));
@@ -469,10 +479,10 @@ async function initializeBlobData(): Promise<ManagedData> {
 
 /**
  * Single source of truth for /manage, the gallery catalogue and the public shop.
- * `strict: true` (management endpoints) never substitutes starter data on a failed
- * read; public pages may show read-only starter data with an explicit warning.
+ * A failed Blob read never substitutes starter data or writes to storage; the
+ * error is reported via `storageMessage` and surfaced visibly on public pages.
  */
-export async function getManagedState(options: { strict?: boolean } = {}): Promise<ManageState> {
+export async function getManagedState(_options: { strict?: boolean } = {}): Promise<ManageState> {
   const configured = isBlobConfigured();
   if (!configured) {
     return { ...seedManagedData(), configured: false, storageMessage: SETUP_MESSAGE };
@@ -483,9 +493,13 @@ export async function getManagedState(options: { strict?: boolean } = {}): Promi
     const detail = describeBlobError(error);
     console.error(`Failed to read managed store (${STORE_KEY}):`, detail);
     const message = `Persistent storage could not be read (${detail}). Existing persistent data was not modified and starter data was not substituted.`;
-    return options.strict
-      ? { catalogue: [], shopListings: [], profiles: [], configured: true, storageMessage: message }
-      : { ...seedManagedData(), configured: true, storageMessage: message };
+    return {
+      catalogue: [],
+      shopListings: [],
+      profiles: [],
+      configured: true,
+      storageMessage: message,
+    };
   }
 }
 
