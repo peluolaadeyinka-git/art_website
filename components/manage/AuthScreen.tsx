@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -66,6 +66,7 @@ export function AuthScreen({ initialStatus }: { initialStatus?: AuthStatus }) {
   const [resetConfirmationText, setResetConfirmationText] = useState('');
   const [oneTimeRecoveryCode, setOneTimeRecoveryCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const submittingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState<'secret' | 'recovery' | null>(null);
@@ -166,11 +167,13 @@ export function AuthScreen({ initialStatus }: { initialStatus?: AuthStatus }) {
 
   const verifyEnrollment = async (event: React.FormEvent, kind: 'setup' | 'reset') => {
     event.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
     if (!/^\d{6}$/.test(code.trim())) {
       setError('Enter the six-digit code from Google Authenticator.');
       return;
     }
+    submittingRef.current = true;
     setBusy(true);
     try {
       const data = await post(`/api/manage/auth/${kind}/verify`, { code: code.trim() });
@@ -186,17 +189,20 @@ export function AuthScreen({ initialStatus }: { initialStatus?: AuthStatus }) {
         setChallenge(null);
       }
     } finally {
+      submittingRef.current = false;
       setBusy(false);
     }
   };
 
   const submitLogin = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
     if (!/^\d{6}$/.test(code.trim())) {
       setError('Enter the six-digit code from Google Authenticator.');
       return;
     }
+    submittingRef.current = true;
     setBusy(true);
     try {
       await post('/api/manage/auth/login', { code: code.trim() });
@@ -206,17 +212,20 @@ export function AuthScreen({ initialStatus }: { initialStatus?: AuthStatus }) {
       setError(err instanceof Error ? err.message : 'Unable to verify the code.');
       setCode('');
     } finally {
+      submittingRef.current = false;
       setBusy(false);
     }
   };
 
   const submitRecovery = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
     if (!recoveryInput.trim()) {
       setError('Enter your one-time recovery code.');
       return;
     }
+    submittingRef.current = true;
     setBusy(true);
     try {
       await post('/api/manage/auth/recovery', { recoveryCode: recoveryInput.trim() });
@@ -227,6 +236,7 @@ export function AuthScreen({ initialStatus }: { initialStatus?: AuthStatus }) {
       setError(err instanceof Error ? err.message : 'Recovery code is incorrect or already used.');
       setRecoveryInput('');
     } finally {
+      submittingRef.current = false;
       setBusy(false);
     }
   };

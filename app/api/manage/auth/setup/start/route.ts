@@ -3,15 +3,15 @@ import { apiError } from '@/lib/api-helpers';
 import {
   authStorageErrorResponse,
   AUTH_ISSUER,
-  checkAuthRateLimit,
   clearAuthCookie,
   createEnrollmentChallenge,
   ENROLLMENT_COOKIE,
   ENROLLMENT_TTL_MS,
+  rateLimitResponse,
   setAuthCookie,
   verifyAuthRequest,
 } from '@/lib/manage-auth';
-import { isAuthStorageConfigured, isAuthStorageError, readAuthSnapshot } from '@/lib/manage-auth-store';
+import { isAuthStorageConfigured, isAuthStorageError } from '@/lib/manage-auth-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,23 +23,14 @@ export async function POST(request: Request) {
   if (!isAuthStorageConfigured()) {
     return apiError('Secure authentication storage is not configured.', 503);
   }
-  let rate;
-  try {
-    rate = await checkAuthRateLimit(request, 'setup');
-  } catch (error) {
-    return authStorageErrorResponse(error);
-  }
-  if (!rate.ok) return rate.response;
 
   try {
-    const snapshot = await readAuthSnapshot();
-    if (snapshot.configured) {
+    const outcome = await createEnrollmentChallenge(request, 'initial');
+    if (outcome.kind === 'rate_limited') return rateLimitResponse(outcome.retryAfterSec);
+    if (outcome.kind === 'already_configured') {
       return apiError('Authentication is already configured. Use the login screen.', 409);
     }
-    const challenge = await createEnrollmentChallenge('initial');
-    if (!challenge) {
-      return apiError('Authentication is already configured. Use the login screen.', 409);
-    }
+    const { challenge } = outcome;
     const response = NextResponse.json(
       {
         qrDataUrl: challenge.qrDataUrl,

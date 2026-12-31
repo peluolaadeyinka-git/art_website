@@ -21,7 +21,6 @@ import {
 } from '@/lib/manage-auth-crypto';
 import {
   AuthStorageBusyError,
-  clearRateLimit,
   consumeRateLimit,
   describeAuthStorageError,
   ENROLLMENT_TTL_MS,
@@ -275,48 +274,61 @@ function rateLimitKeys(request: Request, purpose: string): string[] {
   return [`ip:${sha256(clientIp(request) + ':' + purpose)}`, `global:${purpose}`];
 }
 
-export async function checkAuthRateLimit(
+/** Consumes the rate-limit buckets inside the SAME CAS mutation as the auth operation. */
+function consumeAuthRateLimit(
+  data: AuthFile,
   request: Request,
   purpose: string,
-): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
-  const keys = rateLimitKeys(request, purpose);
+): { allowed: boolean; retryAfterSec: number } {
   let retryAfterSec = 0;
-
-  const allowed = await mutateAuthFile<boolean>((data) => {
-    for (const key of keys) {
-      const result = consumeRateLimit(data, key, key.startsWith('global:') ? 40 : 10);
-      if (!result.allowed) retryAfterSec = Math.max(retryAfterSec, result.retryAfterSec);
-    }
-    return true;
-  });
-  if (!allowed || retryAfterSec > 0) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: 'Too many attempts. Please wait before trying again.', code: 'RATE_LIMITED' },
-        {
-          status: 429,
-          headers: {
-            'Cache-Control': 'no-store',
-            'Retry-After': String(Math.max(30, retryAfterSec)),
-          },
-        },
-      ),
-    };
+  for (const key of rateLimitKeys(request, purpose)) {
+    const result = consumeRateLimit(data, key, key.startsWith('global:') ? 40 : 10);
+    if (!result.allowed) retryAfterSec = Math.max(retryAfterSec, result.retryAfterSec);
   }
-  return { ok: true };
+  return { allowed: retryAfterSec === 0, retryAfterSec };
 }
 
-async function clearRateLimitsFor(request: Request, purpose: string): Promise<void> {
-  const keys = rateLimitKeys(request, purpose);
-  try {
-    await mutateAuthFile((data) => {
-      for (const key of keys) clearRateLimit(data, key);
-      return true;
-    });
-  } catch {
-    // Best-effort cleanup only; rate-limit buckets reset automatically after 15 minutes.
-  }
+const TOO_MANY_ATTEMPTS = 'Too many attempts. Please wait before trying again.';
+
+/**
+ * Runs rate-limit enforcement and the credential mutation in one atomic
+ * compare-and-swap write: no separate rate-limit or cleanup writes, no window
+ * where rate limiting and credential changes can diverge.
+ */
+async function mutateWithRateLimit<T>(
+  request: Request,
+  purpose: string,
+  mutate: (data: AuthFile) => T | null | Promise<T | null>,
+): Promise<
+  | { rateLimited: false; result: T | null }
+  | { rateLimited: true; retryAfterSec: number }
+> {
+  const outcome = await mutateAuthFile(async (data) => {
+    const rate = consumeAuthRateLimit(data, request, purpose);
+    if (!rate.allowed) {
+      return { rateLimited: true as const, retryAfterSec: rate.retryAfterSec, result: null as T | null };
+    }
+    const result = await mutate(data);
+    if (result === null) return null;
+    return { rateLimited: false as const, retryAfterSec: 0, result };
+  });
+  if (!outcome) return { rateLimited: false, result: null };
+  return outcome.rateLimited
+    ? { rateLimited: true, retryAfterSec: outcome.retryAfterSec }
+    : { rateLimited: false, result: outcome.result };
+}
+
+export function rateLimitResponse(retryAfterSec: number): NextResponse {
+  return NextResponse.json(
+    { error: TOO_MANY_ATTEMPTS, code: 'RATE_LIMITED' },
+    {
+      status: 429,
+      headers: {
+        'Cache-Control': 'no-store',
+        'Retry-After': String(Math.max(30, retryAfterSec)),
+      },
+    },
+  );
 }
 
 export interface EnrollmentChallenge {
@@ -326,10 +338,16 @@ export interface EnrollmentChallenge {
   token: string;
 }
 
-/** Creates a pending enrollment bound to an HttpOnly enrollment cookie. */
+export type EnrollmentOutcome =
+  | { kind: 'challenge'; challenge: EnrollmentChallenge }
+  | { kind: 'rate_limited'; retryAfterSec: number }
+  | { kind: 'already_configured' };
+
+/** Creates a pending enrollment in one CAS write, including rate limiting. */
 export async function createEnrollmentChallenge(
+  request: Request,
   purpose: 'initial' | 'reset',
-): Promise<EnrollmentChallenge | null> {
+): Promise<EnrollmentOutcome> {
   const secret = generateTotpSecret();
   const token = randomSessionId();
   const qrDataUrl = await QRCode.toDataURL(otpauthUri(secret), {
@@ -339,25 +357,35 @@ export async function createEnrollmentChallenge(
     color: { dark: '#0F0F0E', light: '#FFFFFF' },
   });
 
-  const saved = await mutateAuthFile((data) => {
-    if (purpose === 'initial' && data.configured) return null;
-    const now = Date.now();
-    // Invalidate any prior pending enrollments so only the latest QR is active.
-    data.enrollments = {
-      [sessionKey(token)]: {
-        secretEnc: encryptSecret(secret),
-        purpose,
-        createdAt: now,
-        expiresAt: now + ENROLLMENT_TTL_MS,
-        attempts: 0,
-        usedSteps: [],
-      },
-    };
-    return true;
-  });
+  const outcome = await mutateWithRateLimit(
+    request,
+    purpose === 'initial' ? 'setup' : 'reset',
+    (data) => {
+      if (purpose === 'initial' && data.configured) return null;
+      const now = Date.now();
+      // Invalidate any prior pending enrollments so only the latest QR is active.
+      data.enrollments = {
+        [sessionKey(token)]: {
+          secretEnc: encryptSecret(secret),
+          purpose,
+          createdAt: now,
+          expiresAt: now + ENROLLMENT_TTL_MS,
+          attempts: 0,
+          usedSteps: [],
+        },
+      };
+      return true;
+    },
+  );
 
-  if (!saved) return null;
-  return { secret, manualSecret: formatManualSecret(secret), qrDataUrl, token };
+  if (outcome.rateLimited) {
+    return { kind: 'rate_limited', retryAfterSec: outcome.retryAfterSec };
+  }
+  if (!outcome.result) return { kind: 'already_configured' };
+  return {
+    kind: 'challenge',
+    challenge: { secret, manualSecret: formatManualSecret(secret), qrDataUrl, token },
+  };
 }
 
 function isKnownTotpStep(data: AuthFile, version: number, step: number): boolean {
@@ -392,17 +420,12 @@ export async function verifyAndActivateEnrollment(
   }
 
   const ratePurpose = purpose === 'initial' ? 'setup' : 'reset';
-  const rate = await checkAuthRateLimit(request, ratePurpose);
-  if (!rate.ok) {
-    return { ok: false, status: 429, error: 'Too many attempts. Please wait before trying again.' };
-  }
-
   const recovery = generateRecoveryCode();
   const recoveryHash = await hashRecoveryCode(recovery.normalized);
   const sessionId = randomSessionId();
   const now = Date.now();
 
-  const outcome = await mutateAuthFile((data) => {
+  const limited = await mutateWithRateLimit(request, ratePurpose, (data) => {
     const enrollment = data.enrollments[enrollmentHash];
     if (!enrollment || enrollment.purpose !== purpose) {
       return { kind: 'expired' as const };
@@ -437,6 +460,10 @@ export async function verifyAndActivateEnrollment(
     return { kind: 'activated' as const };
   });
 
+  if (limited.rateLimited) {
+    return { ok: false, status: 429, error: TOO_MANY_ATTEMPTS };
+  }
+  const outcome = limited.result;
   if (!outcome) return { ok: false, status: 400, error: 'Setup session expired. Start setup again.', expired: true };
   if (outcome.kind === 'expired') {
     return { ok: false, status: 400, error: 'Setup session expired. Start setup again.', expired: true };
@@ -444,7 +471,6 @@ export async function verifyAndActivateEnrollment(
   if (outcome.kind === 'invalid') {
     return { ok: false, status: 400, error: 'Invalid verification code. Please try again.' };
   }
-  await clearRateLimitsFor(request, ratePurpose);
   return { ok: true, result: { recoveryCode: recovery.display, sessionId } };
 }
 
@@ -456,17 +482,12 @@ export async function loginWithTotp(
   | { ok: true; sessionId: string }
   | { ok: false; status: number; error: string }
 > {
-  const rate = await checkAuthRateLimit(request, 'login');
-  if (!rate.ok) {
-    return { ok: false, status: 429, error: 'Too many attempts. Please wait before trying again.' };
-  }
-
   const cookieStore = await cookies();
   const existingSessionId = cookieStore.get(SESSION_COOKIE)?.value;
   const existingRecoveryId = cookieStore.get(RECOVERY_COOKIE)?.value;
   const sessionId = randomSessionId();
   const now = Date.now();
-  const outcome = await mutateAuthFile((data) => {
+  const limited = await mutateWithRateLimit(request, 'login', (data) => {
     if (!data.configured || !data.totpSecretEnc) return { kind: 'not_configured' as const };
     const secret = decryptSecret(data.totpSecretEnc);
     const step = verifyTotpCode(secret, code, now);
@@ -486,11 +507,12 @@ export async function loginWithTotp(
     return { kind: 'ok' as const };
   });
 
-  if (!outcome) return { ok: false, status: 400, error: AUTH_FAILURE_MESSAGE };
-  if (outcome.kind === 'ok') {
-    await clearRateLimitsFor(request, 'login');
-    return { ok: true, sessionId };
+  if (limited.rateLimited) {
+    return { ok: false, status: 429, error: TOO_MANY_ATTEMPTS };
   }
+  const outcome = limited.result;
+  if (!outcome) return { ok: false, status: 400, error: AUTH_FAILURE_MESSAGE };
+  if (outcome.kind === 'ok') return { ok: true, sessionId };
   return { ok: false, status: 400, error: AUTH_FAILURE_MESSAGE };
 }
 
@@ -502,11 +524,6 @@ export async function loginWithRecoveryCode(
   | { ok: true; sessionId: string }
   | { ok: false; status: number; error: string }
 > {
-  const rate = await checkAuthRateLimit(request, 'recovery');
-  if (!rate.ok) {
-    return { ok: false, status: 429, error: 'Too many attempts. Please wait before trying again.' };
-  }
-
   const normalized = normalizeRecoveryCode(input);
   if (normalized.length < 16) {
     return { ok: false, status: 400, error: RECOVERY_FAILURE_MESSAGE };
@@ -518,50 +535,44 @@ export async function loginWithRecoveryCode(
   const now = Date.now();
   let matched = false;
 
-  const outcome = await mutateAuthFile<{ kind: 'ok' | 'unavailable' | 'invalid' }>(async (data) => {
-    if (!data.configured || !data.recoveryHash || data.recoveryUsedAt !== null) {
-      return { kind: 'unavailable' as const };
-    }
-    matched = await verifyRecoveryCodeHash(normalized, data.recoveryHash);
-    if (!matched) return { kind: 'invalid' as const };
+  const limited = await mutateWithRateLimit<{ kind: 'ok' | 'unavailable' | 'invalid' }>(
+    request,
+    'recovery',
+    async (data) => {
+      if (!data.configured || !data.recoveryHash || data.recoveryUsedAt !== null) {
+        return { kind: 'unavailable' as const };
+      }
+      matched = await verifyRecoveryCodeHash(normalized, data.recoveryHash);
+      if (!matched) return { kind: 'invalid' as const };
 
-    // Invalidate the recovery code permanently and all full sessions, while
-    // leaving the existing TOTP configuration untouched until a deliberate reset.
-    data.recoveryHash = null;
-    data.recoveryUsedAt = now;
-    data.sessions = {
-      [sessionKey(sessionId)]: {
-        scope: 'recovery',
-        version: data.version,
-        createdAt: now,
-        expiresAt: now + RECOVERY_SESSION_TTL_MS,
-      },
-    };
-    if (existingRecoveryId) delete data.sessions[sessionKey(existingRecoveryId)];
-    return { kind: 'ok' as const };
-  });
+      // Invalidate the recovery code permanently and all full sessions, while
+      // leaving the existing TOTP configuration untouched until a deliberate reset.
+      data.recoveryHash = null;
+      data.recoveryUsedAt = now;
+      data.sessions = {
+        [sessionKey(sessionId)]: {
+          scope: 'recovery',
+          version: data.version,
+          createdAt: now,
+          expiresAt: now + RECOVERY_SESSION_TTL_MS,
+        },
+      };
+      if (existingRecoveryId) delete data.sessions[sessionKey(existingRecoveryId)];
+      return { kind: 'ok' as const };
+    },
+  );
 
-  if (!outcome) return { ok: false, status: 400, error: RECOVERY_FAILURE_MESSAGE };
-  if (outcome.kind === 'ok') {
-    await clearRateLimitsFor(request, 'recovery');
-    return { ok: true, sessionId };
+  if (limited.rateLimited) {
+    return { ok: false, status: 429, error: TOO_MANY_ATTEMPTS };
   }
+  const outcome = limited.result;
+  if (!outcome) return { ok: false, status: 400, error: RECOVERY_FAILURE_MESSAGE };
+  if (outcome.kind === 'ok') return { ok: true, sessionId };
   return { ok: false, status: 400, error: RECOVERY_FAILURE_MESSAGE };
 }
 
-/** Consumes a recovery session without changing the authenticator configuration. */
-export async function endRecoverySession(): Promise<void> {
-  const cookieStore = await cookies();
-  const sessionId = cookieStore.get(RECOVERY_COOKIE)?.value;
-  if (!sessionId) return;
-  const key = sessionKey(sessionId);
-  await mutateAuthFile((data) => {
-    delete data.sessions[key];
-    return true;
-  });
-}
-
-export async function logoutCurrentSession(): Promise<void> {
+/** Removes all sessions and enrollments tied to the presented cookies in one CAS write. */
+export async function clearAuthSessions(): Promise<void> {
   const cookieStore = await cookies();
   const keys = [SESSION_COOKIE, RECOVERY_COOKIE, ENROLLMENT_COOKIE]
     .map((name) => cookieStore.get(name)?.value)

@@ -2,12 +2,16 @@ import { BlobError, BlobPreconditionFailedError, get, head, put } from '@vercel/
 import { readFile, writeFile } from 'node:fs/promises';
 import { AuthConfigError, sha256 } from '@/lib/manage-auth-crypto';
 
-const AUTH_CAS_MAX_ATTEMPTS = 8;
+const AUTH_CAS_MAX_ATTEMPTS = 12;
 
 /** Raised when optimistic concurrency retries are exhausted; never overwrites newer state. */
 export class AuthStorageBusyError extends Error {
-  constructor() {
-    super('Authentication storage is busy after repeated concurrent updates. Please try again in a moment.');
+  constructor(detail?: string) {
+    super(
+      detail
+        ? `Authentication storage is busy after repeated concurrent updates (${detail}). Please try again in a moment.`
+        : 'Authentication storage is busy after repeated concurrent updates. Please try again in a moment.',
+    );
     this.name = 'AuthStorageBusyError';
   }
 }
@@ -215,8 +219,9 @@ function isPreconditionError(error: unknown): boolean {
   );
 }
 
+/** Exponential backoff with jitter gives overlapping writers time to settle. */
 function casBackoffMs(attempt: number): number {
-  return 20 * (attempt + 1) + Math.floor(Math.random() * 25);
+  return Math.min(400, 40 * 2 ** attempt) + Math.floor(Math.random() * 40);
 }
 
 let localMutex: Promise<void> = Promise.resolve();
@@ -253,8 +258,10 @@ export async function mutateAuthFile<T>(
   // Every CAS attempt re-reads the latest blob content AND ETag before applying
   // the mutation, so a legitimate update is never based on stale state and can
   // never overwrite a newer version written by another request.
+  let lastEtag: string | undefined;
   for (let attempt = 0; attempt < AUTH_CAS_MAX_ATTEMPTS; attempt += 1) {
     const { data, etag } = await readStore();
+    lastEtag = etag;
     pruneExpired(data);
     const result = await mutate(data);
     if (result === null) return null;
@@ -268,7 +275,25 @@ export async function mutateAuthFile<T>(
       }
     }
   }
-  throw new AuthStorageBusyError();
+
+  // Distinguish genuine write contention from a lagging origin read: the Blob
+  // API validates x-if-match against its own metadata ETag from head(), so a
+  // mismatch here means get(useCache:false) is still behind the API. Never force
+  // a write in that case — it would risk overwriting newer auth state.
+  let detail: string | undefined;
+  try {
+    const metadata = await head(AUTH_BLOB_KEY, privateCredentials());
+    if (lastEtag && metadata.etag && metadata.etag !== lastEtag) {
+      detail = 'storage read behind current version';
+    }
+  } catch {
+    // Ignore diagnostic lookup failures; still surface the busy error.
+  }
+  console.error('Manage auth CAS retries exhausted', {
+    attempts: AUTH_CAS_MAX_ATTEMPTS,
+    originLag: detail === 'storage read behind current version',
+  });
+  throw new AuthStorageBusyError(detail);
 }
 
 export async function readAuthSnapshot(): Promise<AuthFile> {

@@ -3,9 +3,8 @@ import { apiError } from '@/lib/api-helpers';
 import {
   authStorageErrorResponse,
   clearAuthCookie,
-  endRecoverySession,
+  clearAuthSessions,
   ENROLLMENT_COOKIE,
-  logoutCurrentSession,
   RECOVERY_COOKIE,
   SESSION_COOKIE,
   verifyAuthRequest,
@@ -19,8 +18,7 @@ export async function POST(request: Request) {
   const csrf = await verifyAuthRequest(request);
   if (!csrf.ok) return csrf.response;
   try {
-    await logoutCurrentSession();
-    await endRecoverySession();
+    await clearAuthSessions();
     const response = NextResponse.json(
       { ok: true },
       { headers: { 'Cache-Control': 'no-store' } },

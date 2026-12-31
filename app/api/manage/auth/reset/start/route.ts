@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-helpers';
 import {
+  assertRecoverySessionActive,
   authStorageErrorResponse,
   AUTH_ISSUER,
-  assertRecoverySessionActive,
-  checkAuthRateLimit,
   createEnrollmentChallenge,
   ENROLLMENT_COOKIE,
   ENROLLMENT_TTL_MS,
+  rateLimitResponse,
   setAuthCookie,
   verifyAuthRequest,
 } from '@/lib/manage-auth';
@@ -26,17 +26,14 @@ export async function POST(request: Request) {
   if (!(await assertRecoverySessionActive())) {
     return apiError('A valid recovery session is required to reset the authenticator.', 401);
   }
-  let rate;
-  try {
-    rate = await checkAuthRateLimit(request, 'reset');
-  } catch (error) {
-    return authStorageErrorResponse(error);
-  }
-  if (!rate.ok) return rate.response;
 
   try {
-    const challenge = await createEnrollmentChallenge('reset');
-    if (!challenge) return apiError('Unable to start authenticator reset.', 500);
+    const outcome = await createEnrollmentChallenge(request, 'reset');
+    if (outcome.kind === 'rate_limited') return rateLimitResponse(outcome.retryAfterSec);
+    if (outcome.kind === 'already_configured') {
+      return apiError('Unable to start authenticator reset.', 500);
+    }
+    const { challenge } = outcome;
     const response = NextResponse.json(
       {
         qrDataUrl: challenge.qrDataUrl,
