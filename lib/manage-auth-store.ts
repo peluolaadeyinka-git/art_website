@@ -1,8 +1,8 @@
-import { BlobError, BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
+import { BlobError, BlobPreconditionFailedError, del, get, head, list, put } from '@vercel/blob';
 import { readFile, writeFile } from 'node:fs/promises';
 import { AuthConfigError, sha256 } from '@/lib/manage-auth-crypto';
 
-const AUTH_CAS_MAX_ATTEMPTS = 12;
+const AUTH_CAS_MAX_ATTEMPTS = 16;
 
 /** Raised when optimistic concurrency retries are exhausted; never overwrites newer state. */
 export class AuthStorageBusyError extends Error {
@@ -35,11 +35,27 @@ export function isAuthStorageError(error: unknown): boolean {
 /**
  * Authentication state lives in a PRIVATE Vercel Blob store, deliberately
  * separate from the public `managed/store.json` artwork/shipping store.
- * All reads use `useCache: false`, and all writes use ETag compare-and-swap
- * so a one-time recovery code cannot be consumed by two concurrent requests.
+ *
+ * Overwriting one mutable path (`auth/state.json`) cannot be made reliable:
+ * Vercel Blob's CDN caches overwritten downloads for up to 60s even with
+ * `useCache: false`, so `get()` can return an ETag permanently behind the Blob
+ * API metadata ETag used to validate `x-if-match`, making CAS retries unable to
+ * converge. Instead, state is an append-only chain of immutable revision blobs
+ * (`auth/rev/<seq>.json`) discovered via `list()`, and CAS is an atomic create
+ * (`allowOverwrite: false`) of the next revision. Two writers that both read
+ * revision N cannot both create N+1: the loser retries on the winner's state.
+ *
+ * The original `auth/state.json` is never overwritten or deleted, so existing
+ * TOTP and recovery credentials survive verbatim and seed the first revision.
  */
 const AUTH_BLOB_KEY = 'auth/state.json';
+const REVISION_PREFIX = 'auth/rev/';
+const REVISION_PATTERN = /^auth\/rev\/(\d{8})\.json$/;
 const LOCAL_FILE = process.env.MANAGE_AUTH_LOCAL_FILE;
+
+function revisionPathname(seq: number): string {
+  return `${REVISION_PREFIX}${String(seq).padStart(8, '0')}.json`;
+}
 
 export type SessionScope = 'full' | 'recovery';
 
@@ -108,10 +124,6 @@ function privateReadOptions() {
   return { ...privateCredentials(), access: 'private' as const, useCache: false as const };
 }
 
-function privateWriteOptions(etag?: string) {
-  return { ...privateCredentials(), access: 'private' as const, ...(etag ? { ifMatch: etag } : {}) };
-}
-
 export function isAuthStorageConfigured(): boolean {
   if (!process.env.MANAGE_ENCRYPTION_KEY?.trim()) return false;
   if (isLocalDevStoreEnabled()) return true;
@@ -137,29 +149,41 @@ function localOptions() {
   return LOCAL_FILE!.trim();
 }
 
-async function readStore(): Promise<{ data: AuthFile; etag: string | undefined }> {
-  if (isLocalDevStoreEnabled()) {
-    try {
-      const raw = await readFile(localOptions(), 'utf8');
-      return {
-        data: normalizeAuthFile(JSON.parse(raw) as Partial<AuthFile>),
-        etag: sha256(raw),
-      };
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        return { data: emptyAuthFile(), etag: undefined };
-      }
-      throw error;
-    }
-  }
+function parseRevision(pathname: string): number | null {
+  const match = REVISION_PATTERN.exec(pathname);
+  return match ? Number(match[1]) : null;
+}
 
-  const current = await get(AUTH_BLOB_KEY, privateReadOptions());
-  if (!current || current.statusCode !== 200 || !current.stream) {
-    const probe = await head(AUTH_BLOB_KEY, privateCredentials()).catch(() => null);
-    // A missing blob has no ETag; creation is handled without ifMatch.
-    if (probe) throw new Error('Unable to read authentication store.');
-    return { data: emptyAuthFile(), etag: undefined };
+/**
+ * Blob API metadata (list/head/put) is authoritative, whereas downloads of a
+ * repeatedly overwritten pathname can lag behind. Auth state therefore lives
+ * in an append-only chain of immutable revision blobs discovered via list().
+ * CAS is enforced by creating `auth/rev/<next>.json` with allowOverwrite:false:
+ * two writers cannot both commit the same revision, and the loser retries on
+ * the winner's state instead of overwriting it.
+ */
+async function findLatestRevision(): Promise<number> {
+  let cursor: string | undefined;
+  let latest = -1;
+  for (let page = 0; page < 5; page += 1) {
+    const result = await list({
+      prefix: REVISION_PREFIX,
+      ...(cursor ? { cursor } : {}),
+      ...privateCredentials(),
+    });
+    for (const blob of result.blobs) {
+      const seq = parseRevision(blob.pathname);
+      if (seq !== null && seq > latest) latest = seq;
+    }
+    if (!result.hasMore || !result.cursor) break;
+    cursor = result.cursor;
   }
+  return latest;
+}
+
+async function readBlobText(pathname: string): Promise<string | null> {
+  const current = await get(pathname, privateReadOptions());
+  if (!current || current.statusCode !== 200 || !current.stream) return null;
   const reader = current.stream.getReader();
   const chunks: Uint8Array[] = [];
   for (;;) {
@@ -173,10 +197,48 @@ async function readStore(): Promise<{ data: AuthFile; etag: string | undefined }
     bytes.set(chunk, offset);
     offset += chunk.length;
   }
-  const text = new TextDecoder().decode(bytes);
+  return new TextDecoder().decode(bytes);
+}
+
+async function readStore(): Promise<{ data: AuthFile; revision: number }> {
+  if (isLocalDevStoreEnabled()) {
+    try {
+      const raw = await readFile(localOptions(), 'utf8');
+      return {
+        data: normalizeAuthFile(JSON.parse(raw) as Partial<AuthFile>),
+        revision: 0,
+      };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return { data: emptyAuthFile(), revision: 0 };
+      }
+      throw error;
+    }
+  }
+
+  const latest = await findLatestRevision();
+  // Immutable revision blobs never change, so their content can always be read
+  // safely (even from CDN cache) — no stale overwrite can masquerade as current.
+  if (latest >= 0) {
+    const text = await readBlobText(revisionPathname(latest));
+    if (text === null) throw new Error('Unable to read authentication store.');
+    return {
+      data: normalizeAuthFile(JSON.parse(text) as Partial<AuthFile>),
+      revision: latest,
+    };
+  }
+
+  // First run after deployment: seed from the existing auth/state.json so the
+  // current TOTP secret, recovery hash and version are preserved verbatim.
+  const text = await readBlobText(AUTH_BLOB_KEY);
+  if (text === null) {
+    const probe = await head(AUTH_BLOB_KEY, privateCredentials()).catch(() => null);
+    if (probe) throw new Error('Unable to read authentication store.');
+    return { data: emptyAuthFile(), revision: -1 };
+  }
   return {
     data: normalizeAuthFile(JSON.parse(text) as Partial<AuthFile>),
-    etag: current.blob.etag,
+    revision: -1,
   };
 }
 
@@ -193,29 +255,58 @@ function normalizeAuthFile(raw: Partial<AuthFile>): AuthFile {
   };
 }
 
-async function writeStore(data: AuthFile, etag: string | undefined): Promise<void> {
+async function writeStore(data: AuthFile, revision: number): Promise<void> {
   const payload = JSON.stringify(data, null, 2);
   if (isLocalDevStoreEnabled()) {
     await writeFile(localOptions(), payload, { encoding: 'utf8', flag: 'w' });
     return;
   }
-  await put(AUTH_BLOB_KEY, payload, {
-    ...privateWriteOptions(etag),
-    allowOverwrite: true,
+  const nextSeq = revision + 1;
+  // Atomic create of the next immutable revision — never overwrites any blob.
+  await put(revisionPathname(nextSeq), payload, {
+    ...privateCredentials(),
+    access: 'private' as const,
+    allowOverwrite: false,
     contentType: 'application/json; charset=utf-8',
-    cacheControlMaxAge: 0,
+    cacheControlMaxAge: 60,
   });
+  await pruneOldRevisions(nextSeq);
+}
+
+async function pruneOldRevisions(currentSeq: number): Promise<void> {
+  // Bound growth without racing active readers: only prune revisions at least
+  // 30 behind the head and older than 24 hours, at most once every 20 writes.
+  if (currentSeq < 40 || currentSeq % 20 !== 0) return;
+  try {
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const { blobs } = await list({ prefix: REVISION_PREFIX, ...privateCredentials() });
+    const stale = blobs
+      .filter(
+        (blob) =>
+          blob.uploadedAt.getTime() < cutoff &&
+          (parseRevision(blob.pathname) ?? Infinity) <= currentSeq - 30,
+      )
+      .map((blob) => blob.pathname);
+    for (const pathname of stale) {
+      await del(pathname, privateCredentials()).catch(() => {});
+    }
+  } catch {
+    // Best-effort cleanup only; never fail an auth mutation because of pruning.
+  }
 }
 
 /**
- * @vercel/blob 2.x does not set `error.name` on BlobPreconditionFailedError
- * (it inherits 'Error' from Error.prototype), so checking `name` never matched
- * and ETag mismatches aborted immediately instead of retrying.
+ * A concurrent writer that already created the target revision raises either
+ * `BlobPreconditionFailedError` (412) or a plain `BlobError: This blob already
+ * exists` (400/bad_request) depending on the Blob API response. @vercel/blob
+ * 2.x also fails to set `error.name` on these classes, so test the message.
  */
-function isPreconditionError(error: unknown): boolean {
+function isRevisionConflict(error: unknown): boolean {
   return (
     error instanceof BlobPreconditionFailedError ||
-    (error instanceof Error && /Precondition failed: ETag mismatch/i.test(error.message))
+    (error instanceof Error &&
+      (/Precondition failed: ETag mismatch/i.test(error.message) ||
+        /already exists/i.test(error.message)))
   );
 }
 
@@ -246,51 +337,48 @@ export async function mutateAuthFile<T>(
 ): Promise<T | null> {
   if (isLocalDevStoreEnabled()) {
     return withLocalLock(async () => {
-      const { data, etag } = await readStore();
+      const { data, revision } = await readStore();
       pruneExpired(data);
       const result = await mutate(data);
       if (result === null) return null;
-      await writeStore(data, etag);
+      await writeStore(data, revision);
       return result;
     });
   }
 
-  // Every CAS attempt re-reads the latest blob content AND ETag before applying
-  // the mutation, so a legitimate update is never based on stale state and can
-  // never overwrite a newer version written by another request.
-  let lastEtag: string | undefined;
+  // Every CAS attempt re-reads the latest revision from Blob API metadata before
+  // applying the mutation, then atomically creates the next revision. Losing
+  // writers retry on the winner's state, so no update is ever lost or overwritten.
+  let lastRevision = -1;
   for (let attempt = 0; attempt < AUTH_CAS_MAX_ATTEMPTS; attempt += 1) {
-    const { data, etag } = await readStore();
-    lastEtag = etag;
+    const { data, revision } = await readStore();
+    lastRevision = revision;
     pruneExpired(data);
     const result = await mutate(data);
     if (result === null) return null;
     try {
-      await writeStore(data, etag);
+      await writeStore(data, revision);
       return result;
     } catch (error) {
-      if (!isPreconditionError(error)) throw error;
+      if (!isRevisionConflict(error)) throw error;
       if (attempt < AUTH_CAS_MAX_ATTEMPTS - 1) {
         await new Promise((resolve) => setTimeout(resolve, casBackoffMs(attempt)));
       }
     }
   }
 
-  // Distinguish genuine write contention from a lagging origin read: the Blob
-  // API validates x-if-match against its own metadata ETag from head(), so a
-  // mismatch here means get(useCache:false) is still behind the API. Never force
-  // a write in that case — it would risk overwriting newer auth state.
+  // Diagnostic: if the conflicting revision exists in head() but list() never
+  // reported it, Blob API listing lagged behind writes. Never force a write.
   let detail: string | undefined;
   try {
-    const metadata = await head(AUTH_BLOB_KEY, privateCredentials());
-    if (lastEtag && metadata.etag && metadata.etag !== lastEtag) {
-      detail = 'storage read behind current version';
-    }
+    await head(revisionPathname(lastRevision + 1), privateCredentials());
+    detail = 'storage read behind current version';
   } catch {
-    // Ignore diagnostic lookup failures; still surface the busy error.
+    // Genuine write contention, or the conflicting revision was pruned.
   }
   console.error('Manage auth CAS retries exhausted', {
     attempts: AUTH_CAS_MAX_ATTEMPTS,
+    lastRevision,
     originLag: detail === 'storage read behind current version',
   });
   throw new AuthStorageBusyError(detail);
