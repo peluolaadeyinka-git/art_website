@@ -10,6 +10,7 @@ import { AvailabilityTag } from '@/components/AvailabilityTag';
 import { GalleryImage } from '@/components/GalleryImage';
 import { useCart } from '@/components/CartProvider';
 import { useCurrency } from '@/components/CurrencyProvider';
+import { PurchaseRequestModal } from '@/components/PurchaseRequestModal';
 
 interface ArtworkModalProps {
   artwork: Artwork | null;
@@ -21,6 +22,7 @@ interface ArtworkModalProps {
 export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkModalProps) {
   const [imageIndex, setImageIndex] = useState(0);
   const [zoomedId, setZoomedId] = useState<string | null>(null);
+  const [showPurchase, setShowPurchase] = useState(false);
   const { addItem, getShippingProfile, getShopArtwork } = useCart();
   const { formatArtworkPrice, formatUsdAmount, isNigeria, countryCode } = useCurrency();
   const shopArtwork = artwork ? getShopArtwork(artwork.id) : null;
@@ -28,6 +30,12 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
   const zoomed = Boolean(artwork && zoomedId === artwork.id);
   const images = artwork ? getArtworkImages(artwork) : [];
   const imageCount = images.length;
+  const canPurchase = Boolean(
+    shopArtwork?.published &&
+      shopArtwork.priceUsd !== null &&
+      shopArtwork.availability !== 'Sold' &&
+      shippingProfile,
+  );
   const toggleZoom = () => {
     if (!artwork) return;
     setZoomedId((prev) => (prev === artwork.id ? null : artwork.id));
@@ -36,6 +44,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
   useEffect(() => {
     setImageIndex(0);
     setZoomedId(null);
+    setShowPurchase(false);
   }, [artwork?.id]);
 
   useEffect(() => {
@@ -316,20 +325,13 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
-              {shopArtwork?.published &&
-                shopArtwork.priceUsd !== null &&
-                shopArtwork.availability !== 'Sold' &&
-                shippingProfile && (
+              {canPurchase && (
                 <button
                   type="button"
-                  onClick={() => {
-                    addItem(artwork);
-                    onClose();
-                  }}
+                  onClick={() => setShowPurchase(true)}
                   className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#F5F5F3] text-[#0F0F0E] px-5 py-3 text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-white transition-colors"
                 >
-                  <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
-                  <span>Add to Bag</span>
+                  <span>Purchase This Artwork</span>
                 </button>
               )}
               <Link
@@ -337,12 +339,31 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
                 onClick={onClose}
                 className="flex-1 min-h-[44px] inline-flex items-center justify-center border border-[#383835] text-[#F5F5F3] px-5 py-3 text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-[#1E1E1C] transition-colors"
               >
-                Enquire
+                Enquire About This Artwork
               </Link>
             </div>
+            {canPurchase && (
+              <button
+                type="button"
+                onClick={() => {
+                  addItem(artwork);
+                  onClose();
+                }}
+                className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 text-[#B8B8B3] px-4 py-2 text-[10px] uppercase tracking-[0.14em] hover:text-[#F5F5F3] transition-colors"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Add to Bag</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
+      {showPurchase && shopArtwork && (
+        <PurchaseRequestModal
+          items={[{ artwork: shopArtwork, quantity: 1, shippingProfile }]}
+          onClose={() => setShowPurchase(false)}
+        />
+      )}
     </div>
   );
 }

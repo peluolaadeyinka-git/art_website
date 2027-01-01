@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { GalleryImage } from '@/components/GalleryImage';
 
 const PROCESS_STEPS = [
@@ -29,6 +29,7 @@ const PROCESS_STEPS = [
 export function CommissionsClient() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [medium, setMedium] = useState('Oil');
   const [dimensions, setDimensions] = useState('');
   const [setting, setSetting] = useState('Private Residence');
@@ -36,15 +37,42 @@ export function CommissionsClient() {
   const [brief, setBrief] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!name.trim() || !email.trim() || !email.includes('@') || !brief.trim()) {
       setError('Please complete your name, a valid email address, and a brief project description.');
       return;
     }
-    setSubmittedRef(`COM-${Math.floor(10000 + Math.random() * 90000)}`);
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'commission',
+          fullName: name,
+          email,
+          phone,
+          subject: `Commission enquiry - ${medium}${dimensions.trim() ? ` (${dimensions.trim()})` : ''}`,
+          message: brief,
+          medium,
+          dimensions,
+          setting,
+          timeline,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { inquiryId?: string; error?: string };
+      if (!res.ok) throw new Error(data.error || 'Unable to submit your commission enquiry right now.');
+      setSubmittedRef(data.inquiryId || 'Received');
+      setBrief('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to submit your commission enquiry right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -107,7 +135,7 @@ export function CommissionsClient() {
           </p>
           <div className="border border-[#2A2A28] bg-[#161614] p-5 flex items-start gap-3 text-xs text-[#B8B8B3]">
             <p className="leading-relaxed">
-              Share as much detail as you can about the intended work. Automated email delivery is not yet active; submissions are saved in this browser session.
+              Share as much detail as you can about the intended work. Your commission enquiry is saved securely for studio review.
             </p>
           </div>
           <p className="text-xs uppercase tracking-wider text-[#8E8E8A]">
@@ -132,10 +160,10 @@ export function CommissionsClient() {
                 Reference {submittedRef}
               </h3>
               <p className="text-sm text-[#B8B8B3] leading-relaxed">
-                Thank you, {name}. Your commission enquiry ({medium}, {dimensions || 'dimensions to be discussed'}) has been saved in this browser session.
+                Thank you, {name}. Your commission enquiry ({medium}, {dimensions || 'dimensions to be discussed'}) has been received and saved for studio review.
               </p>
               <p className="text-xs text-[#8E8E8A] leading-relaxed">
-                Automated email delivery is not yet active. Please also use the contact page for direct studio correspondence.
+                The studio will review your brief and respond using the contact details you provided.
               </p>
               <button
                 type="button"
@@ -185,6 +213,20 @@ export function CommissionsClient() {
                     className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="com-phone" className="block text-[11px] uppercase tracking-[0.12em] text-[#9A9A95]">
+                  Phone (optional)
+                </label>
+                <input
+                  id="com-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+234 ..."
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -271,9 +313,11 @@ export function CommissionsClient() {
 
               <button
                 type="submit"
-                className="w-full sm:w-auto min-h-[44px] px-7 py-3 bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-white transition-colors"
+                disabled={submitting}
+                className="w-full sm:w-auto min-h-[44px] px-7 py-3 bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-white transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
               >
-                Send Commission Enquiry
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                {submitting ? 'Sending...' : 'Send Commission Enquiry'}
               </button>
             </form>
           )}

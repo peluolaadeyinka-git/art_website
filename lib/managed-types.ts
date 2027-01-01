@@ -41,11 +41,144 @@ export interface ShopListing {
   updatedAt: string;
 }
 
+export type InvoiceProvider = 'paypal' | 'raenest';
+export type InvoiceCurrency = 'USD' | 'EUR' | 'GBP';
+export type InvoiceRequestStatus =
+  | 'new'
+  | 'reviewing'
+  | 'invoice_sent'
+  | 'paid'
+  | 'cancelled';
+
+/** Current operating mode. Manual is the default/live mode; automatic is future-only. */
+export type InvoiceMode = 'manual' | 'automatic';
+export type InvoiceProviderPaymentStatus =
+  | 'not_invoiced'
+  | 'invoice_drafted'
+  | 'invoice_sent'
+  | 'paid'
+  | 'failed'
+  | 'cancelled';
+
+export interface InvoiceRequestAddress {
+  fullName: string;
+  email: string;
+  phone: string;
+  country: string;
+  addressLine1: string;
+  addressLine2: string;
+  city: string;
+  region: string;
+  postalCode: string;
+}
+
+export interface InvoiceRequestItemSnapshot {
+  catalogueId: string;
+  listingId: string;
+  catalogCode: string;
+  title: string;
+  artistName: string;
+  image: string;
+  imageAlt: string;
+  medium: string;
+  category: string;
+  dimensions: string;
+  year: string;
+  editionInfo: string;
+  isUniqueOriginal: boolean;
+  description: string;
+  availability: ArtworkAvailability;
+  quantity: number;
+  unitPriceUsd: number | null;
+  shippingProfileId: string | null;
+  shippingProfileName: string | null;
+  shippingQuoteStatus: 'fixed' | 'custom_quote' | 'unavailable';
+  shippingQuoteLabel: string;
+  shippingAmountUsd: number | null;
+}
+
+export interface InvoiceRequest {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  status: InvoiceRequestStatus;
+  /** Studio inbox handling status (separate from manual invoicing/payment workflow). */
+  inquiryStatus: InquiryStatus;
+  provider: InvoiceProvider;
+  currency: InvoiceCurrency;
+  customer: InvoiceRequestAddress;
+  billingSameAsShipping: boolean;
+  billingAddress: InvoiceRequestAddress | null;
+  note: string;
+  items: InvoiceRequestItemSnapshot[];
+  artworkSubtotalUsd: number | null;
+  shippingTotalUsd: number | null;
+  estimatedTotalUsd: number | null;
+  currencyRateFromUsd: number | null;
+  artworkSubtotalSelectedCurrency: number | null;
+  shippingTotalSelectedCurrency: number | null;
+  estimatedTotalSelectedCurrency: number | null;
+  totalsNote: string;
+  confirmationEmailStatus: 'not_configured' | 'sent' | 'failed';
+  confirmationEmailDetail: string | null;
+  telegramNotificationStatus: 'not_configured' | 'sent' | 'failed' | 'skipped_duplicate';
+  telegramNotificationDetail: string | null;
+  /** Manual by default. Automatic API invoicing is future-only and must remain inactive unless deliberately enabled. */
+  invoiceMode: InvoiceMode;
+  /** Manual studio review is required before any invoice is issued. */
+  manualReviewRequired: boolean;
+  /** Provider-side invoice/reference ID when a manual or future automated invoice exists. */
+  providerInvoiceReference: string | null;
+  providerPaymentStatus: InvoiceProviderPaymentStatus;
+  /** Idempotency/duplicate-submission guard key (best-effort). */
+  duplicateSubmissionKey: string | null;
+}
+
+export type InquiryType = 'purchase' | 'commission' | 'general';
+export type InquiryStatus = 'new' | 'in_progress' | 'replied' | 'closed';
+
+export interface InquiryRecord {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  type: InquiryType;
+  /** Exact public-facing label used on the website / inbox category. */
+  typeLabel: 'Purchase Request' | 'Commission Enquiry' | 'General Studio Enquiry';
+  status: InquiryStatus;
+  fullName: string;
+  email: string;
+  phone: string;
+  subject: string;
+  message: string;
+  /** Optional artwork context (e.g. enquiry from artwork modal). */
+  artworkTitle: string | null;
+  catalogueReference: string | null;
+  /** Commission-specific fields (kept as submitted). */
+  commissionDetails?: {
+    medium?: string;
+    dimensions?: string;
+    setting?: string;
+    timeline?: string;
+  } | null;
+  /** Purchase-request context (cart/acquisition submissions). */
+  purchaseDetails?: {
+    destinationCountry?: string;
+    itemCount?: number;
+    totalUsd?: number | null;
+    items?: Array<{ title: string; catalogCode?: string | null; quantity: number }>;
+  } | null;
+  telegramNotificationStatus: 'not_configured' | 'sent' | 'failed' | 'skipped_duplicate';
+  telegramNotificationDetail: string | null;
+  duplicateSubmissionKey: string | null;
+}
+
 /** Persisted shape of `managed/store.json`. */
 export interface ManagedData {
   catalogue: CatalogueArtwork[];
   shopListings: ShopListing[];
   profiles: ShippingProfile[];
+  invoiceRequests: InvoiceRequest[];
+  inquiries: InquiryRecord[];
 }
 
 export interface ManageState extends ManagedData {

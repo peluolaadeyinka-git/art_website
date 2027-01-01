@@ -19,6 +19,8 @@ interface ParsedBackup {
     catalogue?: unknown[];
     shopListings?: unknown[];
     profiles?: unknown[];
+    invoiceRequests?: unknown[];
+    inquiries?: unknown[];
   };
 }
 
@@ -85,10 +87,12 @@ export function BackupManager({
       ) {
         throw new Error('This is not a valid Kpeluola Art live backup file.');
       }
+      const ir = Array.isArray(payload.data?.invoiceRequests) ? payload.data?.invoiceRequests.length : 0;
+      const iq = Array.isArray(payload.data?.inquiries) ? payload.data?.inquiries.length : 0;
       setSelected({
         filename: file.name,
         payload,
-        summary: `${payload.data?.catalogue?.length ?? 0} works, ${payload.data?.shopListings?.length ?? 0} listings, ${payload.data?.profiles?.length ?? 0} profiles`,
+        summary: `${payload.data?.catalogue?.length ?? 0} works, ${payload.data?.shopListings?.length ?? 0} listings, ${payload.data?.profiles?.length ?? 0} profiles, ${ir} invoice requests, ${iq} inquiries`,
       });
     } catch (error) {
       onNotify('error', error instanceof Error ? error.message : 'Unable to read backup file.');

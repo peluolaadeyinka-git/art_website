@@ -18,6 +18,8 @@ import type { ListingPayload } from '@/lib/listing-form';
 import { REST_OF_WORLD_CODE } from '@/lib/shipping-rates';
 import type {
   CatalogueArtwork,
+  InquiryRecord,
+  InvoiceRequest,
   ManageState,
   ManagedData,
   ShopArtwork,
@@ -374,7 +376,7 @@ function seedManagedData(): ManagedData {
     updatedAt: now,
   }));
 
-  return { catalogue, shopListings, profiles };
+  return { catalogue, shopListings, profiles, invoiceRequests: [], inquiries: [] };
 }
 
 type LegacyStoredData = {
@@ -382,6 +384,8 @@ type LegacyStoredData = {
   shopListings?: ShopListing[];
   catalogue?: CatalogueArtwork[];
   profiles?: ShippingProfile[];
+  invoiceRequests?: InvoiceRequest[];
+  inquiries?: InquiryRecord[];
 };
 
 /** Normalizes stored data without ever substituting starter data for live records. */
@@ -453,7 +457,17 @@ function normalizeData(data: LegacyStoredData | null): ManagedData {
   const catalogueIds = new Set(catalogue.map((work) => work.id));
   // Never keep orphan shop listings whose catalogue artwork no longer exists.
   shopListings = shopListings.filter((listing) => catalogueIds.has(listing.catalogueId));
-  return { catalogue, shopListings, profiles };
+  const invoiceRequests = Array.isArray(data.invoiceRequests)
+    ? data.invoiceRequests
+        .filter((entry): entry is InvoiceRequest => Boolean(entry && typeof entry === 'object'))
+        .map((entry) => normalizeInvoiceRequest(entry as Partial<InvoiceRequest>))
+    : [];
+  const inquiries = Array.isArray(data.inquiries)
+    ? data.inquiries
+        .filter((entry): entry is InquiryRecord => Boolean(entry && typeof entry === 'object'))
+        .map((entry) => normalizeInquiryRecord(entry as Partial<InquiryRecord>))
+    : [];
+  return { catalogue, shopListings, profiles, invoiceRequests, inquiries };
 }
 
 async function initializeBlobData(): Promise<ManagedData> {
@@ -497,6 +511,8 @@ export async function getManagedState(_options: { strict?: boolean } = {}): Prom
       catalogue: [],
       shopListings: [],
       profiles: [],
+      invoiceRequests: [],
+      inquiries: [],
       configured: true,
       storageMessage: message,
     };
@@ -837,6 +853,287 @@ export async function deleteProfileRecord(
     profiles: data.profiles.filter((item) => item.id !== id),
   });
   return { deleted: true };
+}
+
+function normalizeInquiryRecord(raw: Partial<InquiryRecord>): InquiryRecord {
+  const type: InquiryRecord['type'] = raw.type === 'commission' ? 'commission' : raw.type === 'purchase' ? 'purchase' : 'general';
+  const typeLabel = type === 'commission' ? 'Commission Enquiry' : type === 'purchase' ? 'Purchase Request' : 'General Studio Enquiry';
+  const statusRaw = raw.status;
+  const status: InquiryRecord['status'] =
+    statusRaw === 'in_progress' || statusRaw === 'replied' || statusRaw === 'closed' ? statusRaw : 'new';
+  const telegramNotificationStatus =
+    raw.telegramNotificationStatus === 'sent' || raw.telegramNotificationStatus === 'failed' || raw.telegramNotificationStatus === 'skipped_duplicate'
+      ? raw.telegramNotificationStatus
+      : 'not_configured';
+  return {
+    id: typeof raw.id === 'string' ? raw.id : generateId('inq'),
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+    type,
+    typeLabel,
+    status,
+    fullName: typeof raw.fullName === 'string' ? raw.fullName : '',
+    email: typeof raw.email === 'string' ? raw.email : '',
+    phone: typeof raw.phone === 'string' ? raw.phone : '',
+    subject: typeof raw.subject === 'string' ? raw.subject : '',
+    message: typeof raw.message === 'string' ? raw.message : '',
+    artworkTitle: typeof raw.artworkTitle === 'string' && raw.artworkTitle.trim() ? raw.artworkTitle : null,
+    catalogueReference: typeof raw.catalogueReference === 'string' && raw.catalogueReference.trim() ? raw.catalogueReference : null,
+    commissionDetails: raw.commissionDetails && typeof raw.commissionDetails === 'object'
+      ? {
+          medium: typeof raw.commissionDetails.medium === 'string' ? raw.commissionDetails.medium : undefined,
+          dimensions: typeof raw.commissionDetails.dimensions === 'string' ? raw.commissionDetails.dimensions : undefined,
+          setting: typeof raw.commissionDetails.setting === 'string' ? raw.commissionDetails.setting : undefined,
+          timeline: typeof raw.commissionDetails.timeline === 'string' ? raw.commissionDetails.timeline : undefined,
+        }
+      : null,
+    purchaseDetails: raw.purchaseDetails && typeof raw.purchaseDetails === 'object'
+      ? {
+          destinationCountry: typeof raw.purchaseDetails.destinationCountry === 'string' ? raw.purchaseDetails.destinationCountry : undefined,
+          itemCount: typeof raw.purchaseDetails.itemCount === 'number' ? raw.purchaseDetails.itemCount : undefined,
+          totalUsd: typeof raw.purchaseDetails.totalUsd === 'number' ? raw.purchaseDetails.totalUsd : null,
+          items: Array.isArray(raw.purchaseDetails.items)
+            ? raw.purchaseDetails.items
+                .filter((i): i is { title: string; catalogCode?: string | null; quantity: number } => Boolean(i && typeof i === 'object'))
+                .map((i) => ({
+                  title: typeof (i as { title?: unknown }).title === 'string' ? (i as { title: string }).title : '',
+                  catalogCode: typeof (i as { catalogCode?: unknown }).catalogCode === 'string' ? (i as { catalogCode: string }).catalogCode : null,
+                  quantity: typeof (i as { quantity?: unknown }).quantity === 'number' ? (i as { quantity: number }).quantity : 1,
+                }))
+            : undefined,
+        }
+      : null,
+    telegramNotificationStatus,
+    telegramNotificationDetail: typeof raw.telegramNotificationDetail === 'string' ? raw.telegramNotificationDetail : null,
+    duplicateSubmissionKey: typeof raw.duplicateSubmissionKey === 'string' && raw.duplicateSubmissionKey.trim() ? raw.duplicateSubmissionKey : null,
+  };
+}
+
+function normalizeInvoiceRequest(raw: Partial<InvoiceRequest>): InvoiceRequest {
+  const status = (raw.status as InvoiceRequest['status']) || 'new';
+  const inquiryStatusRaw = (raw as Partial<InvoiceRequest>).inquiryStatus;
+  const inquiryStatus = inquiryStatusRaw === 'in_progress' || inquiryStatusRaw === 'replied' || inquiryStatusRaw === 'closed' ? inquiryStatusRaw : 'new';
+  const confirmationEmailStatus = (raw.confirmationEmailStatus as InvoiceRequest['confirmationEmailStatus']) || 'not_configured';
+  const telegramNotificationStatus =
+    raw.telegramNotificationStatus === 'sent' || raw.telegramNotificationStatus === 'failed' || raw.telegramNotificationStatus === 'skipped_duplicate'
+      ? raw.telegramNotificationStatus
+      : 'not_configured';
+  return {
+    id: typeof raw.id === 'string' ? raw.id : generateId('invreq'),
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+    status,
+    inquiryStatus,
+    provider: raw.provider === 'raenest' ? 'raenest' : 'paypal',
+    currency: raw.currency === 'EUR' || raw.currency === 'GBP' ? raw.currency : 'USD',
+    customer: raw.customer as InvoiceRequest['customer'],
+    billingSameAsShipping: raw.billingSameAsShipping !== false,
+    billingAddress: (raw.billingAddress as InvoiceRequest['billingAddress']) ?? null,
+    note: typeof raw.note === 'string' ? raw.note : '',
+    items: Array.isArray(raw.items) ? (raw.items as InvoiceRequest['items']) : [],
+    artworkSubtotalUsd: typeof raw.artworkSubtotalUsd === 'number' ? raw.artworkSubtotalUsd : null,
+    shippingTotalUsd: typeof raw.shippingTotalUsd === 'number' ? raw.shippingTotalUsd : null,
+    estimatedTotalUsd: typeof raw.estimatedTotalUsd === 'number' ? raw.estimatedTotalUsd : null,
+    currencyRateFromUsd: typeof raw.currencyRateFromUsd === 'number' ? raw.currencyRateFromUsd : null,
+    artworkSubtotalSelectedCurrency: typeof raw.artworkSubtotalSelectedCurrency === 'number' ? raw.artworkSubtotalSelectedCurrency : null,
+    shippingTotalSelectedCurrency: typeof raw.shippingTotalSelectedCurrency === 'number' ? raw.shippingTotalSelectedCurrency : null,
+    estimatedTotalSelectedCurrency: typeof raw.estimatedTotalSelectedCurrency === 'number' ? raw.estimatedTotalSelectedCurrency : null,
+    totalsNote: typeof raw.totalsNote === 'string' ? raw.totalsNote : '',
+    confirmationEmailStatus,
+    confirmationEmailDetail: typeof raw.confirmationEmailDetail === 'string' ? raw.confirmationEmailDetail : null,
+    telegramNotificationStatus,
+    telegramNotificationDetail: typeof raw.telegramNotificationDetail === 'string' ? raw.telegramNotificationDetail : null,
+    // Manual-first default. Future API automation must be explicitly enabled elsewhere.
+    invoiceMode: raw.invoiceMode === 'automatic' ? 'automatic' : 'manual',
+    manualReviewRequired: raw.manualReviewRequired !== false,
+    providerInvoiceReference: typeof raw.providerInvoiceReference === 'string' && raw.providerInvoiceReference.trim() ? raw.providerInvoiceReference : null,
+    providerPaymentStatus: (raw.providerPaymentStatus as InvoiceRequest['providerPaymentStatus']) || 'not_invoiced',
+    duplicateSubmissionKey: typeof raw.duplicateSubmissionKey === 'string' && raw.duplicateSubmissionKey.trim() ? raw.duplicateSubmissionKey : null,
+  };
+}
+
+export async function createInvoiceRequestRecord(
+  request: Omit<InvoiceRequest, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'inquiryStatus' | 'telegramNotificationStatus' | 'telegramNotificationDetail'> & {
+    status?: InvoiceRequest['status'];
+    inquiryStatus?: InvoiceRequest['inquiryStatus'];
+    telegramNotificationStatus?: InvoiceRequest['telegramNotificationStatus'];
+    telegramNotificationDetail?: string | null;
+  },
+): Promise<{ record: InvoiceRequest; duplicate: boolean }> {
+  const data = await readConfiguredData();
+  const now = new Date().toISOString();
+  const record: InvoiceRequest = normalizeInvoiceRequest({
+    ...request,
+    id: generateId('invreq'),
+    status: request.status ?? 'new',
+    inquiryStatus: request.inquiryStatus ?? 'new',
+    telegramNotificationStatus: request.telegramNotificationStatus ?? 'not_configured',
+    telegramNotificationDetail: request.telegramNotificationDetail ?? null,
+    createdAt: now,
+    updatedAt: now,
+  } as InvoiceRequest);
+
+  // Best-effort duplicate guard: same customer+provider+currency+items within 10 minutes.
+  const duplicateWindowMs = 10 * 60 * 1000;
+  const nowMs = Date.parse(now);
+  const existing = (data.invoiceRequests ?? []).find((item) => {
+    if (!record.duplicateSubmissionKey || item.duplicateSubmissionKey !== record.duplicateSubmissionKey) return false;
+    const t = Date.parse(item.createdAt);
+    return Number.isFinite(t) && nowMs - t >= 0 && nowMs - t <= duplicateWindowMs;
+  });
+  if (existing) return { record: existing, duplicate: true };
+
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    invoiceRequests: [record, ...(data.invoiceRequests ?? [])],
+  });
+  return { record, duplicate: false };
+}
+
+export async function updateInvoiceRequestStatus(
+  id: string,
+  status: InvoiceRequest['status'],
+): Promise<InvoiceRequest> {
+  const data = await readConfiguredData();
+  const existing = (data.invoiceRequests ?? []).find((item) => item.id === id);
+  if (!existing) throw new Error('Invoice request not found.');
+  const providerPaymentStatus: InvoiceRequest['providerPaymentStatus'] =
+    status === 'paid' ? 'paid' : status === 'invoice_sent' ? 'invoice_sent' : status === 'cancelled' ? 'cancelled' : existing.providerPaymentStatus ?? 'not_invoiced';
+  const updated: InvoiceRequest = normalizeInvoiceRequest({
+    ...existing,
+    status,
+    providerPaymentStatus,
+    updatedAt: new Date().toISOString(),
+  });
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    invoiceRequests: (data.invoiceRequests ?? []).map((item) => (item.id === id ? updated : item)),
+  });
+  return updated;
+}
+
+export async function updateInvoiceRequestInquiryStatus(
+  id: string,
+  inquiryStatus: InvoiceRequest['inquiryStatus'],
+): Promise<InvoiceRequest> {
+  const data = await readConfiguredData();
+  const existing = (data.invoiceRequests ?? []).find((item) => item.id === id);
+  if (!existing) throw new Error('Invoice request not found.');
+  const updated: InvoiceRequest = normalizeInvoiceRequest({
+    ...existing,
+    inquiryStatus,
+    updatedAt: new Date().toISOString(),
+  });
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    invoiceRequests: (data.invoiceRequests ?? []).map((item) => (item.id === id ? updated : item)),
+  });
+  return updated;
+}
+
+export async function updateInvoiceRequestTelegramOutcome(
+  id: string,
+  telegramNotificationStatus: InvoiceRequest['telegramNotificationStatus'],
+  telegramNotificationDetail: string | null,
+): Promise<void> {
+  const data = await readConfiguredData();
+  const existing = (data.invoiceRequests ?? []).find((item) => item.id === id);
+  if (!existing) return;
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    invoiceRequests: (data.invoiceRequests ?? []).map((item) =>
+      item.id === id
+        ? { ...item, telegramNotificationStatus, telegramNotificationDetail, updatedAt: new Date().toISOString() }
+        : item,
+    ),
+  });
+}
+
+export async function updateInvoiceRequestEmailOutcome(
+  id: string,
+  confirmationEmailStatus: InvoiceRequest['confirmationEmailStatus'],
+  confirmationEmailDetail: string | null,
+): Promise<void> {
+  const data = await readConfiguredData();
+  const existing = (data.invoiceRequests ?? []).find((item) => item.id === id);
+  if (!existing) return;
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    invoiceRequests: (data.invoiceRequests ?? []).map((item) =>
+      item.id === id
+        ? { ...item, confirmationEmailStatus, confirmationEmailDetail, updatedAt: new Date().toISOString() }
+        : item,
+    ),
+  });
+}
+
+export async function createInquiryRecord(
+  request: Omit<InquiryRecord, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'telegramNotificationStatus' | 'telegramNotificationDetail'> & {
+    status?: InquiryRecord['status'];
+    telegramNotificationStatus?: InquiryRecord['telegramNotificationStatus'];
+    telegramNotificationDetail?: string | null;
+  },
+): Promise<{ record: InquiryRecord; duplicate: boolean }> {
+  const data = await readConfiguredData();
+  const now = new Date().toISOString();
+  const nowMs = Date.parse(now);
+  const record = normalizeInquiryRecord({
+    ...request,
+    id: generateId('inq'),
+    status: request.status ?? 'new',
+    telegramNotificationStatus: request.telegramNotificationStatus ?? 'not_configured',
+    telegramNotificationDetail: request.telegramNotificationDetail ?? null,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  // Best-effort duplicate guard: same submission key within 10 minutes.
+  const duplicateWindowMs = 10 * 60 * 1000;
+  const existing = (data.inquiries ?? []).find((item) => {
+    if (!record.duplicateSubmissionKey || item.duplicateSubmissionKey !== record.duplicateSubmissionKey) return false;
+    const t = Date.parse(item.createdAt);
+    return Number.isFinite(t) && nowMs - t >= 0 && nowMs - t <= duplicateWindowMs;
+  });
+  if (existing) return { record: existing, duplicate: true };
+
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    inquiries: [record, ...(data.inquiries ?? [])],
+  });
+  return { record, duplicate: false };
+}
+
+export async function updateInquiryStatus(
+  id: string,
+  status: InquiryRecord['status'],
+): Promise<InquiryRecord> {
+  const data = await readConfiguredData();
+  const existing = (data.inquiries ?? []).find((item) => item.id === id);
+  if (!existing) throw new Error('Inquiry not found.');
+  const updated = normalizeInquiryRecord({ ...existing, status, updatedAt: new Date().toISOString() });
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    inquiries: (data.inquiries ?? []).map((item) => (item.id === id ? updated : item)),
+  });
+  return updated;
+}
+
+export async function updateInquiryTelegramOutcome(
+  id: string,
+  telegramNotificationStatus: InquiryRecord['telegramNotificationStatus'],
+  telegramNotificationDetail: string | null,
+): Promise<void> {
+  const data = await readConfiguredData();
+  const existing = (data.inquiries ?? []).find((item) => item.id === id);
+  if (!existing) return;
+  await writeJsonBlob(STORE_KEY, {
+    ...data,
+    inquiries: (data.inquiries ?? []).map((item) =>
+      item.id === id
+        ? { ...item, telegramNotificationStatus, telegramNotificationDetail, updatedAt: new Date().toISOString() }
+        : item,
+    ),
+  });
 }
 
 export function assignedShopArtworksForProfile(

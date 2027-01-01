@@ -8,6 +8,8 @@ import { CatalogueManager } from '@/components/manage/CatalogueManager';
 import { ShopListingManager } from '@/components/manage/ShopListingManager';
 import { ProfileManager } from '@/components/manage/ProfileManager';
 import { BackupManager } from '@/components/manage/BackupManager';
+import { InvoiceRequestsManager } from '@/components/manage/InvoiceRequestsManager';
+import { InquiriesManager } from '@/components/manage/InquiriesManager';
 import { Notice, SECONDARY_BUTTON } from '@/components/manage/ui';
 
 interface Feedback {
@@ -112,10 +114,12 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
           className="flex flex-wrap items-center gap-2 pt-2"
         >
           {[
-            { href: '#artwork-catalogue', label: '01 · Artwork Catalogue' },
-            { href: '#shop-management', label: '02 · Shop Management' },
-            { href: '#shipping-profiles', label: '03 · Shipping Profiles' },
-            { href: '#backup-restore', label: '04 · Backup & Snapshot' },
+            { href: '#artwork-catalogue', label: '01 - Artwork Catalogue' },
+            { href: '#shop-management', label: '02 - Shop Management' },
+            { href: '#shipping-profiles', label: '03 - Shipping Profiles' },
+            { href: '#backup-restore', label: '04 - Backup & Snapshot' },
+            { href: '#inquiries', label: '05 - Inquiries & Messages' },
+            { href: '#invoice-requests', label: '06 - Purchase / Invoice Requests' },
           ].map((link) => (
             <a
               key={link.href}
@@ -182,6 +186,25 @@ export function ManageWorkspace({ initialState }: { initialState: ManageState })
 
       <div id="backup-restore" className="border-t border-[#2A2A28] pt-12">
         <BackupManager onNotify={notify} onRefresh={refresh} />
+      </div>
+
+      <div className="border-t border-[#2A2A28] pt-12">
+        <InquiriesManager
+          inquiries={state.inquiries ?? []}
+          invoiceRequests={state.invoiceRequests ?? []}
+          configured={state.configured}
+          onRefresh={refresh}
+          onNotify={notify}
+        />
+      </div>
+
+      <div id="invoice-requests" className="border-t border-[#2A2A28] pt-12 scroll-mt-24">
+        <InvoiceRequestsManager
+          requests={state.invoiceRequests ?? []}
+          configured={state.configured}
+          onRefresh={refresh}
+          onNotify={notify}
+        />
       </div>
     </div>
   );

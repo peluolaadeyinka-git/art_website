@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { X, Plus, Minus, Trash2, CheckCircle2 } from 'lucide-react';
+import { X, Plus, Minus, Trash2 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
 import { useCurrency } from '@/components/CurrencyProvider';
 import { GalleryImage } from '@/components/GalleryImage';
@@ -11,6 +11,7 @@ import { SHIPPING_COUNTRIES, countryName } from '@/lib/shipping-countries';
 import { calculateShippingQuote } from '@/lib/shipping-rates';
 import type { ShippingQuote } from '@/lib/shipping-rates';
 import type { ShippingProfile } from '@/lib/shipping-types';
+import { PurchaseRequestModal } from '@/components/PurchaseRequestModal';
 
 interface ShippingLine {
   artworkId: string;
@@ -39,16 +40,12 @@ export function CartDrawer() {
   } = useCart();
   const { formatAmount, formatUsdAmount, currency, countryCode } = useCurrency();
 
-  const [buyerName, setBuyerName] = useState('');
-  const [buyerEmail, setBuyerEmail] = useState('');
   const [destinationCountry, setDestinationCountry] = useState(
     () => countryCode && SHIPPING_COUNTRIES.some((c) => c.code === countryCode)
       ? countryCode
       : 'US',
   );
-  const [collectorNote, setCollectorNote] = useState('');
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [showCheckout, setShowCheckout] = useState(false);
 
   useEffect(() => {
     if (countryCode && SHIPPING_COUNTRIES.some((c) => c.code === countryCode)) {
@@ -59,11 +56,16 @@ export function CartDrawer() {
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeCart();
+      if (e.key === 'Escape' && !showCheckout) closeCart();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, closeCart]);
+  }, [isOpen, closeCart, showCheckout]);
+
+  // Close checkout when bag is closed/emptied.
+  useEffect(() => {
+    if (!isOpen) setShowCheckout(false);
+  }, [isOpen]);
 
   const resolvedItems = useMemo(
     () =>
@@ -123,21 +125,11 @@ export function CartDrawer() {
 
   if (!isOpen) return null;
 
-  const handleReservationSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    if (!buyerName.trim() || !buyerEmail.trim() || !buyerEmail.includes('@')) {
-      setFormError('Please provide your name and a valid email address.');
-      return;
-    }
-    if (hasMissingShippingProfile) {
-      setFormError('Every artwork in your bag must have a valid shipping profile before requesting an invoice.');
-      return;
-    }
-    const refId = `ACQ-${Math.floor(100000 + Math.random() * 900000)}`;
-    setSubmittedRef(refId);
-    clearCart();
-  };
+  const checkoutItems = resolvedItems.map(({ artwork, quantity }) => ({
+    artwork: (shopArtworks.find((entry) => entry.id === artwork.id) ?? artwork) as any,
+    quantity,
+    shippingProfile: getShippingProfile(artwork),
+  }));
 
   return (
     <div
@@ -158,7 +150,7 @@ export function CartDrawer() {
               Collector Bag
             </h2>
             <p className="text-[11px] uppercase tracking-[0.1em] text-[#8E8E8A] mt-0.5">
-              Acquisition enquiries
+              Review &amp; checkout
             </p>
           </div>
           <button
@@ -172,44 +164,7 @@ export function CartDrawer() {
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
-          {submittedRef ? (
-            <div className="border border-[#2A2A28] bg-[#181816] p-6 space-y-4">
-              <div className="flex items-center gap-2 text-[#F5F5F3]">
-                <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span className="text-[11px] font-medium tracking-[0.14em] uppercase">
-                  Enquiry Summary
-                </span>
-              </div>
-              <h3 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3]">
-                Reference {submittedRef}
-              </h3>
-              <p className="text-sm text-[#B8B8B3] leading-relaxed">
-                Thank you, {buyerName}. Your acquisition enquiry has been prepared. This is a request summary rather than a confirmed order, and no payment has been taken.
-              </p>
-              <p className="text-xs text-[#8E8E8A] leading-relaxed">
-                Please send the details through the studio contact page so the studio can confirm availability, pricing and delivery.
-              </p>
-              <div className="pt-2 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmittedRef(null);
-                    closeCart();
-                  }}
-                  className="px-4 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium bg-[#F5F5F3] text-[#0F0F0E] hover:bg-white transition-colors"
-                >
-                  Return to Gallery
-                </button>
-                <Link
-                  href="/contact"
-                  onClick={closeCart}
-                  className="px-4 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium border border-[#383835] text-[#F5F5F3] hover:bg-[#1E1E1C] transition-colors"
-                >
-                  Open Contact
-                </Link>
-              </div>
-            </div>
-          ) : items.length === 0 ? (
+          {items.length === 0 ? (
             <div className="py-12 text-center space-y-4">
               <p className="text-xl font-light uppercase tracking-[0.1em] text-[#F5F5F3]">
                 Your collector bag is empty.
@@ -243,7 +198,7 @@ export function CartDrawer() {
                     />
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <p className="text-[10px] text-[#8E8E8A] tracking-[0.14em] uppercase">
-                        {artwork.catalogCode} · {artwork.category}
+                        {artwork.catalogCode} • {artwork.category}
                       </p>
                       <h3 className="text-sm font-normal uppercase tracking-wide text-[#F5F5F3] leading-snug">
                         {artwork.title}
@@ -306,46 +261,10 @@ export function CartDrawer() {
                 ))}
               </div>
 
-              <form onSubmit={handleReservationSubmit} className="space-y-4 pt-2">
+              <div className="space-y-4 pt-2">
                 <h3 className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8E8E8A]">
-                  Collector Acquisition Request
+                  Shipping Estimate
                 </h3>
-
-                {formError && (
-                  <p className="text-xs text-[#FCA5A5] bg-[#450A0A] border border-[#7F1D1D] px-3 py-2">
-                    {formError}
-                  </p>
-                )}
-
-                <div className="space-y-1">
-                  <label htmlFor="bag-name" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
-                    Full Name
-                  </label>
-                  <input
-                    id="bag-name"
-                    type="text"
-                    required
-                    value={buyerName}
-                    onChange={(e) => setBuyerName(e.target.value)}
-                    placeholder="Collector name"
-                    className="w-full px-3 py-2 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="bag-email" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
-                    Email Address
-                  </label>
-                  <input
-                    id="bag-email"
-                    type="email"
-                    required
-                    value={buyerEmail}
-                    onChange={(e) => setBuyerEmail(e.target.value)}
-                    placeholder="collector@example.com"
-                    className="w-full px-3 py-2 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
-                  />
-                </div>
 
                 <div className="space-y-1">
                   <label htmlFor="bag-country" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
@@ -356,21 +275,7 @@ export function CartDrawer() {
                     options={COUNTRY_OPTIONS}
                     value={destinationCountry}
                     onChange={setDestinationCountry}
-                    placeholder="Search destination country…"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="bag-note" className="block text-[11px] uppercase tracking-wider text-[#9A9A95]">
-                    Notes (Optional)
-                  </label>
-                  <textarea
-                    id="bag-note"
-                    rows={2}
-                    value={collectorNote}
-                    onChange={(e) => setCollectorNote(e.target.value)}
-                    placeholder="Framing preference or viewing question"
-                    className="w-full px-3 py-2 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                    placeholder="Search destination country..."
                   />
                 </div>
 
@@ -384,7 +289,7 @@ export function CartDrawer() {
 
                   <div className="space-y-2 border-t border-[#262624] pt-3">
                     <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">
-                      Estimated Shipping · {countryName(destinationCountry)}
+                      Estimated Shipping — {countryName(destinationCountry)}
                     </p>
                     {shippingLines.map((line) => (
                       <div
@@ -443,24 +348,39 @@ export function CartDrawer() {
 
                   {hasMissingShippingProfile && (
                     <p className="text-xs text-[#FCA5A5] leading-relaxed">
-                      One or more works do not have a valid shipping profile, so an acquisition
-                      request cannot be submitted for them.
+                      One or more works do not have a valid shipping profile, so checkout cannot be submitted for them yet.
                     </p>
                   )}
 
                   <button
-                    type="submit"
-                    disabled={hasMissingShippingProfile}
+                    type="button"
+                    onClick={() => setShowCheckout(true)}
+                    disabled={hasMissingShippingProfile || resolvedItems.length === 0}
                     className="w-full min-h-[44px] bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium py-3 px-4 hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Generate Acquisition Request
+                    Proceed to Checkout
                   </button>
+                  <p className="text-[11px] text-[#8E8E8A] leading-relaxed">
+                    Checkout submits a single manual invoice request for all selected artworks. No payment is taken now.
+                  </p>
                 </div>
-              </form>
+              </div>
             </>
           )}
         </div>
       </aside>
+
+      {showCheckout && checkoutItems.length > 0 && (
+        <PurchaseRequestModal
+          items={checkoutItems}
+          onClose={() => setShowCheckout(false)}
+          onSuccess={() => {
+            clearCart();
+            setShowCheckout(false);
+            closeCart();
+          }}
+        />
+      )}
     </div>
   );
 }

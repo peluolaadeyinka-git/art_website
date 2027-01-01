@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, CheckCircle2, ExternalLink } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
 import { getWhatsAppUrl, toTelHref } from '@/lib/contact';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
@@ -10,21 +10,45 @@ import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 export function ContactClient({ initialSubject = '' }: { initialSubject?: string }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [subject, setSubject] = useState(initialSubject || 'General Studio Enquiry');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const whatsappUrl = getWhatsAppUrl();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!name.trim() || !email.trim() || !email.includes('@') || !message.trim()) {
-      setError('Please enter your name, a valid email address, and your message.');
+    if (!name.trim() || !email.trim() || !email.includes('@') || !subject.trim() || !message.trim()) {
+      setError('Please enter your name, a valid email address, subject, and your message.');
       return;
     }
-    setSubmittedRef(`ENQ-${Math.floor(10000 + Math.random() * 90000)}`);
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'general',
+          fullName: name,
+          email,
+          phone,
+          subject,
+          message,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { inquiryId?: string; message?: string; error?: string };
+      if (!res.ok) throw new Error(data.error || 'Unable to submit your enquiry right now.');
+      setSubmittedRef(data.inquiryId || 'Received');
+      setMessage('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to submit your enquiry right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -222,7 +246,7 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
 
           <div className="border border-[#2A2A28] bg-[#181816] p-4 flex items-start gap-3 text-xs text-[#B8B8B3]">
             <p className="leading-relaxed">
-              Please include details of the work or enquiry so the studio can respond accurately. The online form records your message in this browser session; automated email delivery is not active yet. For a direct reply, use the email or WhatsApp options below.
+              Please include details of the work or enquiry so the studio can respond accurately. Your message is saved securely for studio review. For a direct reply, you may also use email or WhatsApp.
             </p>
           </div>
 
@@ -258,7 +282,7 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
                 Reference {submittedRef}
               </h3>
               <p className="text-sm text-[#B8B8B3] leading-relaxed">
-                Thank you, {name}. Your enquiry regarding “{subject}” has been recorded in this browser session. For a direct reply, email {ARTIST_PROFILE.contact.email} or message the studio on WhatsApp.
+                Thank you, {name}. Your enquiry regarding “{subject}” has been received and saved for studio review. For a direct reply, you may also email {ARTIST_PROFILE.contact.email} or message the studio on WhatsApp.
               </p>
               <button
                 type="button"
@@ -311,6 +335,20 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
               </div>
 
               <div className="space-y-1.5">
+                <label htmlFor="contact-phone" className="block text-[11px] uppercase tracking-[0.12em] text-[#9A9A95]">
+                  Phone (optional)
+                </label>
+                <input
+                  id="contact-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+234 ..."
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
                 <label htmlFor="contact-subject" className="block text-[11px] uppercase tracking-[0.12em] text-[#9A9A95]">
                   Subject
                 </label>
@@ -340,9 +378,11 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
 
               <button
                 type="submit"
-                className="w-full sm:w-auto min-h-[44px] px-7 py-3 bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-white transition-colors"
+                disabled={submitting}
+                className="w-full sm:w-auto min-h-[44px] px-7 py-3 bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-white transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
               >
-                Send Enquiry
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                {submitting ? 'Sending...' : 'Send Enquiry'}
               </button>
             </form>
           )}

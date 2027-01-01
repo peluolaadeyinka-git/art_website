@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-export type DisplayCurrency = 'USD' | 'EUR' | 'CAD' | 'AUD' | 'NZD' | 'NGN';
+export type DisplayCurrency = 'USD' | 'EUR' | 'GBP' | 'CAD' | 'AUD' | 'NZD' | 'NGN';
 
 type CurrencyConfig = {
   currency: DisplayCurrency;
@@ -10,15 +10,19 @@ type CurrencyConfig = {
   rateFromUsd: number;
 };
 
-const CURRENCY_CONFIG: Record<DisplayCurrency, CurrencyConfig> = {
+export const CURRENCY_CONFIG: Record<DisplayCurrency, CurrencyConfig> = {
   USD: { currency: 'USD', locale: 'en-US', rateFromUsd: 1 },
   EUR: { currency: 'EUR', locale: 'en-IE', rateFromUsd: 0.92 },
+  GBP: { currency: 'GBP', locale: 'en-GB', rateFromUsd: 0.79 },
   CAD: { currency: 'CAD', locale: 'en-CA', rateFromUsd: 1.36 },
   AUD: { currency: 'AUD', locale: 'en-AU', rateFromUsd: 1.53 },
   NZD: { currency: 'NZD', locale: 'en-NZ', rateFromUsd: 1.67 },
   // Nigeria uses a studio-set local price (priceNgn) when available.
   NGN: { currency: 'NGN', locale: 'en-NG', rateFromUsd: 1 },
 };
+
+// Invoice conversion rates are studio-configured server-side (INVOICE_RATE_USD_EUR/GBP).
+// Do not invent rates here; the purchase UI receives configured rates from the server.
 
 const EURO_COUNTRY_CODES = new Set([
   'AT', 'BE', 'HR', 'CY', 'EE', 'FI', 'FR', 'DE', 'GR', 'IE', 'IT',
@@ -34,6 +38,8 @@ function currencyForCountry(countryCode: string | null | undefined): DisplayCurr
   if (code === 'AU') return 'AUD';
   if (code === 'NZ') return 'NZD';
   if (EURO_COUNTRY_CODES.has(code)) return 'EUR';
+  // UK/others default to USD display unless a studio-configured invoice currency
+  // is explicitly selected in the purchase flow.
   return 'USD';
 }
 

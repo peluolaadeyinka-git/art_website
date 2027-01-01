@@ -5,7 +5,7 @@ import {
   isBlobConfigured,
   withBlobAuth,
 } from '@/lib/managed-store';
-import type { CatalogueArtwork, ManagedData, ShopListing } from '@/lib/managed-types';
+import type { CatalogueArtwork, ManagedData, ShopListing, InvoiceRequest, InquiryRecord } from '@/lib/managed-types';
 import type { ShippingProfile } from '@/lib/shipping-types';
 
 /** Explicit phrase required before any backup can be restored over live data. */
@@ -51,6 +51,8 @@ export async function createLiveBackup(): Promise<LiveBackup> {
       catalogue: state.catalogue,
       shopListings: state.shopListings,
       profiles: state.profiles,
+      invoiceRequests: state.invoiceRequests ?? [],
+      inquiries: state.inquiries ?? [],
     },
     uploads,
   };
@@ -130,7 +132,15 @@ export function validateBackupForRestore(payload: unknown): ManagedData {
     }
   }
 
-  return { catalogue, shopListings, profiles };
+  const invoiceRequests = Array.isArray(data.invoiceRequests)
+    ? (data.invoiceRequests as InvoiceRequest[])
+    : [];
+  const inquiries = Array.isArray(data.inquiries)
+    ? (data.inquiries as InquiryRecord[])
+    : [];
+  // Preserve optional request/message history when present, but never fail a restore
+  // of a valid catalogue/shop/profile backup if history is absent.
+  return { catalogue, shopListings, profiles, invoiceRequests, inquiries };
 }
 
 export { describeBlobError };
