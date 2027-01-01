@@ -2,14 +2,17 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { ExternalLink, ShoppingBag, Check } from 'lucide-react';
+import { ExternalLink, ShoppingBag, Check, ArrowUpRight } from 'lucide-react';
 import { Artwork, ArtworkCategory } from '@/data/artworks';
 import type { ShopArtwork } from '@/lib/managed-types';
+import type { ShippingProfile } from '@/lib/shipping-types';
+import { getArtworkEnquiryHref } from '@/lib/contact';
 import { useCart } from '@/components/CartProvider';
 import { useCurrency } from '@/components/CurrencyProvider';
 import { AvailabilityTag } from '@/components/AvailabilityTag';
 import { GalleryImage } from '@/components/GalleryImage';
 import { ArtworkModal } from '@/components/ArtworkModal';
+import { PurchaseRequestModal } from '@/components/PurchaseRequestModal';
 
 type ShopCategory = 'All' | 'Paintings' | 'Sculptures' | 'Editions';
 type ShopFormat = 'All Formats' | string;
@@ -97,6 +100,10 @@ export function ShopClient({ artworks = [] }: { artworks?: ShopArtwork[] }) {
   const [format, setFormat] = useState<ShopFormat>('All Formats');
   const [medium, setMedium] = useState<ShopMedium>('All Mediums');
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
+  const [purchaseItem, setPurchaseItem] = useState<{
+    artwork: ShopArtwork;
+    shippingProfile: ShippingProfile | null;
+  } | null>(null);
   const { items, addItem, openCart, totalCount, isHydrated, getShippingProfile } = useCart();
   const { formatArtworkPrice } = useCurrency();
 
@@ -399,7 +406,7 @@ export function ShopClient({ artworks = [] }: { artworks?: ShopArtwork[] }) {
                   </div>
                 </div>
 
-                <div className="pt-2 flex items-center justify-between gap-4">
+                <div className="pt-2 space-y-3">
                   <div>
                     <p className="text-2xl font-light text-[#F5F5F3] tabular-nums">
                       {formatArtworkPrice(work)}
@@ -407,34 +414,60 @@ export function ShopClient({ artworks = [] }: { artworks?: ShopArtwork[] }) {
                     <AvailabilityTag status={work.availability} className="mt-1.5" />
                   </div>
 
-                  {work.availability === 'Sold' || !hasShippingProfile ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] border border-[#2E2E2B] bg-[#1C1C1A] text-[#6A6A65] text-[11px] uppercase tracking-[0.12em] font-medium cursor-not-allowed whitespace-nowrap shrink-0"
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      <span>{!hasShippingProfile ? 'Shipping Setup Required' : 'Add to Bag'}</span>
-                    </button>
-                  ) : added && work.isUniqueOriginal ? (
-                    <button
-                      type="button"
-                      onClick={openCart}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] border border-[#F5F5F3] text-[#F5F5F3] text-[11px] uppercase tracking-[0.12em] font-medium hover:bg-[#F5F5F3] hover:text-[#0F0F0E] transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>In Bag · View</span>
-                    </button>
+                  {work.availability !== 'Sold' && hasShippingProfile ? (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPurchaseItem({
+                            artwork: work,
+                            shippingProfile: getShippingProfile(work),
+                          })
+                        }
+                        className="w-full min-h-[42px] inline-flex items-center justify-center px-4 py-2.5 bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.12em] font-medium hover:bg-white transition-colors"
+                      >
+                        Purchase This Artwork
+                      </button>
+
+                      {added && work.isUniqueOriginal ? (
+                        <button
+                          type="button"
+                          onClick={openCart}
+                          className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 border border-[#F5F5F3] text-[#F5F5F3] text-[11px] uppercase tracking-[0.12em] font-medium hover:bg-[#F5F5F3] hover:text-[#0F0F0E] transition-colors"
+                        >
+                          <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>In Bag · View</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => addItem(work)}
+                          className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#383835] text-[#F5F5F3] text-[11px] uppercase tracking-[0.12em] font-medium hover:bg-[#1E1E1C] transition-colors"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <span>{added ? 'Add Another' : 'Add to Bag'}</span>
+                        </button>
+                      )}
+                    </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => addItem(work)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.12em] font-medium hover:bg-white transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      <span>{added ? 'Add Another' : 'Add to Bag'}</span>
-                    </button>
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        disabled
+                        className="w-full min-h-[40px] inline-flex items-center justify-center px-4 py-2.5 border border-[#2E2E2B] bg-[#1C1C1A] text-[#6A6A65] text-[11px] uppercase tracking-[0.12em] font-medium cursor-not-allowed"
+                      >
+                        {!hasShippingProfile ? 'Shipping Setup Required' : 'Sold'}
+                      </button>
+                    </div>
                   )}
+
+                  <Link
+                    href={getArtworkEnquiryHref(work)}
+                    className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.12em] text-[#B8B8B3] hover:text-[#F5F5F3] underline underline-offset-4 decoration-[#3A3A37] hover:decoration-[#8A8A85] transition-colors"
+                  >
+                    <span>Enquire About This Artwork</span>
+                    <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
+                  </Link>
                 </div>
               </article>
             );
@@ -570,6 +603,13 @@ export function ShopClient({ artworks = [] }: { artworks?: ShopArtwork[] }) {
         onClose={() => setSelectedArtwork(null)}
         onSelect={(work) => setSelectedArtwork(work)}
       />
+
+      {purchaseItem && (
+        <PurchaseRequestModal
+          items={[{ artwork: purchaseItem.artwork, quantity: 1, shippingProfile: purchaseItem.shippingProfile }]}
+          onClose={() => setPurchaseItem(null)}
+        />
+      )}
     </div>
   );
 }

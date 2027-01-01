@@ -19,3 +19,12 @@ export function getWhatsAppUrl(message: string = WHATSAPP_DEFAULT_MESSAGE) {
   const number = raw.replace(/\D/g, '');
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
+
+/**
+ * Link to the existing General Studio Enquiry form with a specific artwork pre-identified.
+ */
+export function getArtworkEnquiryHref(artwork: { title: string; catalogCode?: string | null }) {
+  const params = new URLSearchParams({ subject: `Enquiry: ${artwork.title}`, artwork: artwork.title });
+  if (artwork.catalogCode) params.set('catalogCode', artwork.catalogCode);
+  return `/contact?${params.toString()}`;
+}

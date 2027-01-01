@@ -46,6 +46,7 @@ export function CartDrawer() {
       : 'US',
   );
   const [showCheckout, setShowCheckout] = useState(false);
+  const [checkoutCompleted, setCheckoutCompleted] = useState(false);
 
   useEffect(() => {
     if (countryCode && SHIPPING_COUNTRIES.some((c) => c.code === countryCode)) {
@@ -64,7 +65,10 @@ export function CartDrawer() {
 
   // Close checkout when bag is closed/emptied.
   useEffect(() => {
-    if (!isOpen) setShowCheckout(false);
+    if (!isOpen) {
+      setShowCheckout(false);
+      setCheckoutCompleted(false);
+    }
   }, [isOpen]);
 
   const resolvedItems = useMemo(
@@ -354,7 +358,10 @@ export function CartDrawer() {
 
                   <button
                     type="button"
-                    onClick={() => setShowCheckout(true)}
+                    onClick={() => {
+                      setCheckoutCompleted(false);
+                      setShowCheckout(true);
+                    }}
                     disabled={hasMissingShippingProfile || resolvedItems.length === 0}
                     className="w-full min-h-[44px] bg-[#F5F5F3] text-[#0F0F0E] text-[11px] uppercase tracking-[0.16em] font-medium py-3 px-4 hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
@@ -373,12 +380,15 @@ export function CartDrawer() {
       {showCheckout && checkoutItems.length > 0 && (
         <PurchaseRequestModal
           items={checkoutItems}
-          onClose={() => setShowCheckout(false)}
-          onSuccess={() => {
-            clearCart();
+          onClose={() => {
             setShowCheckout(false);
-            closeCart();
+            if (checkoutCompleted) {
+              clearCart();
+              closeCart();
+              setCheckoutCompleted(false);
+            }
           }}
+          onSuccess={() => setCheckoutCompleted(true)}
         />
       )}
     </div>

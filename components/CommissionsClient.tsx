@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { GalleryImage } from '@/components/GalleryImage';
+import { SubmissionConfirmation } from '@/components/SubmissionConfirmation';
 
 const PROCESS_STEPS = [
   {
@@ -67,7 +68,6 @@ export function CommissionsClient() {
       const data = (await res.json().catch(() => ({}))) as { inquiryId?: string; error?: string };
       if (!res.ok) throw new Error(data.error || 'Unable to submit your commission enquiry right now.');
       setSubmittedRef(data.inquiryId || 'Received');
-      setBrief('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit your commission enquiry right now.');
     } finally {
@@ -148,36 +148,7 @@ export function CommissionsClient() {
         </div>
 
         <div className="lg:col-span-7 bg-[#141413] border border-[#2A2A28] p-6 md:p-10">
-          {submittedRef ? (
-            <div className="space-y-5 py-6">
-              <div className="flex items-center gap-2 text-[#F5F5F3]">
-                <CheckCircle2 className="w-5 h-5" strokeWidth={1.5} />
-                <span className="text-[11px] font-medium uppercase tracking-[0.16em]">
-                  Commission Enquiry Recorded
-                </span>
-              </div>
-              <h3 className="text-3xl font-light uppercase tracking-wide text-[#F5F5F3]">
-                Reference {submittedRef}
-              </h3>
-              <p className="text-sm text-[#B8B8B3] leading-relaxed">
-                Thank you, {name}. Your commission enquiry ({medium}, {dimensions || 'dimensions to be discussed'}) has been received and saved for studio review.
-              </p>
-              <p className="text-xs text-[#8E8E8A] leading-relaxed">
-                The studio will review your brief and respond using the contact details you provided.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSubmittedRef(null);
-                  setBrief('');
-                }}
-                className="px-5 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium bg-[#F5F5F3] text-[#0F0F0E] hover:bg-white transition-colors"
-              >
-                Draft Another Brief
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
               {error && (
                 <p className="text-xs text-[#FCA5A5] bg-[#450A0A] border border-[#7F1D1D] px-4 py-3">
                   {error}
@@ -319,10 +290,18 @@ export function CommissionsClient() {
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                 {submitting ? 'Sending...' : 'Send Commission Enquiry'}
               </button>
-            </form>
-          )}
+          </form>
         </div>
       </section>
+      {submittedRef && (
+        <SubmissionConfirmation
+          title="Commission Enquiry Received"
+          reference={submittedRef}
+          message={`Thank you, ${name}. Your commission enquiry (${medium}, ${dimensions || 'dimensions to be discussed'}) has been received and saved for studio review.`}
+          details={['The studio will review your brief and respond using the contact details you provided.']}
+          onClose={() => setSubmittedRef(null)}
+        />
+      )}
     </div>
   );
 }

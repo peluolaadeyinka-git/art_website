@@ -2,19 +2,35 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, Loader2 } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
 import { getWhatsAppUrl, toTelHref } from '@/lib/contact';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { SubmissionConfirmation } from '@/components/SubmissionConfirmation';
 
-export function ContactClient({ initialSubject = '' }: { initialSubject?: string }) {
+export function ContactClient({
+  initialSubject = '',
+  initialArtwork = '',
+  initialCatalogCode = '',
+}: {
+  initialSubject?: string;
+  initialArtwork?: string;
+  initialCatalogCode?: string;
+}) {
+  const artworkLabel = initialArtwork
+    ? `${initialArtwork}${initialCatalogCode ? ` (${initialCatalogCode})` : ''}`
+    : '';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [subject, setSubject] = useState(initialSubject || 'General Studio Enquiry');
-  const [message, setMessage] = useState('');
+  const [subject, setSubject] = useState(
+    initialSubject || (artworkLabel ? `Enquiry: ${artworkLabel}` : 'General Studio Enquiry'),
+  );
+  const [message, setMessage] = useState(
+    artworkLabel ? `I would like to enquire about "${artworkLabel}".\n\n` : '',
+  );
   const [error, setError] = useState<string | null>(null);
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submittedRef, setSubmittedRef] = useState<{ reference: string; subject: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const whatsappUrl = getWhatsAppUrl();
@@ -38,12 +54,13 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
           phone,
           subject,
           message,
+          artworkTitle: initialArtwork || undefined,
+          catalogueReference: initialCatalogCode || undefined,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { inquiryId?: string; message?: string; error?: string };
       if (!res.ok) throw new Error(data.error || 'Unable to submit your enquiry right now.');
-      setSubmittedRef(data.inquiryId || 'Received');
-      setMessage('');
+      setSubmittedRef({ reference: data.inquiryId || 'Received', subject });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit your enquiry right now.');
     } finally {
@@ -270,33 +287,7 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
             )}
           </div>
 
-          {submittedRef ? (
-            <div className="border border-[#2A2A28] bg-[#0F0F0E] p-6 space-y-4">
-              <div className="flex items-center gap-2 text-[#F5F5F3]">
-                <CheckCircle2 className="w-5 h-5" strokeWidth={1.5} />
-                <span className="text-[11px] font-medium uppercase tracking-[0.14em]">
-                  Enquiry Recorded
-                </span>
-              </div>
-              <h3 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3]">
-                Reference {submittedRef}
-              </h3>
-              <p className="text-sm text-[#B8B8B3] leading-relaxed">
-                Thank you, {name}. Your enquiry regarding “{subject}” has been received and saved for studio review. For a direct reply, you may also email {ARTIST_PROFILE.contact.email} or message the studio on WhatsApp.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSubmittedRef(null);
-                  setMessage('');
-                }}
-                className="px-5 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium bg-[#F5F5F3] text-[#0F0F0E] hover:bg-white transition-colors"
-              >
-                Write Another Message
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5">
               {error && (
                 <p className="text-xs text-[#FCA5A5] bg-[#450A0A] border border-[#7F1D1D] px-4 py-3">
                   {error}
@@ -385,9 +376,20 @@ export function ContactClient({ initialSubject = '' }: { initialSubject?: string
                 {submitting ? 'Sending...' : 'Send Enquiry'}
               </button>
             </form>
-          )}
         </div>
       </div>
+      {submittedRef && (
+        <SubmissionConfirmation
+          title="Enquiry Received"
+          reference={submittedRef.reference}
+          message={`Thank you, ${name}. Your enquiry regarding “${submittedRef.subject}” has been received and saved for studio review. The studio will review your message and respond using the contact details you provided.`}
+          details={[
+            'This is a general studio enquiry. No invoice request has been created and nothing has been added to your bag.',
+            `For a direct reply, you may also email ${ARTIST_PROFILE.contact.email} or message the studio on WhatsApp.`,
+          ]}
+          onClose={() => setSubmittedRef(null)}
+        />
+      )}
     </div>
   );
 }

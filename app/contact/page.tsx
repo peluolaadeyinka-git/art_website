@@ -10,8 +10,14 @@ export const metadata: Metadata = {
 export default async function ContactPage({
   searchParams,
 }: {
-  searchParams: Promise<{ subject?: string }>;
+  searchParams: Promise<{ subject?: string; artwork?: string; catalogCode?: string }>;
 }) {
   const params = await searchParams;
-  return <ContactClient initialSubject={params.subject} />;
+  return (
+    <ContactClient
+      initialSubject={params.subject}
+      initialArtwork={params.artwork}
+      initialCatalogCode={params.catalogCode}
+    />
+  );
 }

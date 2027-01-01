@@ -6,6 +6,7 @@ import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, ShoppingBag } from 'luci
 import { Artwork, getArtworkImages } from '@/data/artworks';
 import { calculateShippingQuote } from '@/lib/shipping-rates';
 import { countryName } from '@/lib/shipping-countries';
+import { getArtworkEnquiryHref } from '@/lib/contact';
 import { AvailabilityTag } from '@/components/AvailabilityTag';
 import { GalleryImage } from '@/components/GalleryImage';
 import { useCart } from '@/components/CartProvider';
@@ -335,7 +336,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
                 </button>
               )}
               <Link
-                href={`/contact?subject=${encodeURIComponent(`Enquiry: ${artwork.title}`)}`}
+                href={getArtworkEnquiryHref(artwork)}
                 onClick={onClose}
                 className="flex-1 min-h-[44px] inline-flex items-center justify-center border border-[#383835] text-[#F5F5F3] px-5 py-3 text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-[#1E1E1C] transition-colors"
               >

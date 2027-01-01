@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Loader2, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { ARTIST_PROFILE } from '@/data/artist';
 import type { ShopArtwork } from '@/lib/managed-types';
 import type { ShippingProfile } from '@/lib/shipping-types';
@@ -10,6 +10,7 @@ import { GalleryImage } from '@/components/GalleryImage';
 import { SearchableSelect } from '@/components/manage/SearchableSelect';
 import { SHIPPING_COUNTRIES, countryName } from '@/lib/shipping-countries';
 import { calculateShippingQuote } from '@/lib/shipping-rates';
+import { SubmissionConfirmation } from '@/components/SubmissionConfirmation';
 
 export type PurchaseRequestLine = {
   artwork: ShopArtwork;
@@ -182,6 +183,21 @@ export function PurchaseRequestModal({
   const label = 'block text-[11px] uppercase tracking-wider text-[#9A9A95] mb-1';
   const single = normalizedItems.length === 1 ? normalizedItems[0].artwork : null;
 
+  if (result) {
+    return (
+      <SubmissionConfirmation
+        title="Invoice Request Received"
+        reference={result.requestId}
+        message={result.message}
+        details={[
+          'Your request is awaiting studio review. The studio will confirm availability, shipping and the final amount, then manually issue your invoice through the selected provider. No payment has been taken and no invoice has been sent automatically.',
+          ...(result.totalsNote ? [result.totalsNote] : []),
+        ]}
+        onClose={onClose}
+      />
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Purchase artwork">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
@@ -240,16 +256,6 @@ export function PurchaseRequestModal({
           </div>
 
           <div className="lg:col-span-7 p-6">
-            {result ? (
-              <div className="border border-[#2A2A28] bg-[#181816] p-6 space-y-4">
-                <div className="flex items-center gap-2 text-[#F5F5F3]"><CheckCircle2 className="w-4 h-4" /><span className="text-[11px] uppercase tracking-[0.14em]">Invoice Request Received</span></div>
-                <p className="text-sm text-[#B8B8B3] leading-relaxed">{result.message}</p>
-                <p className="text-xs text-[#8E8E8A]">Reference: <span className="text-[#F5F5F3] font-mono">{result.requestId}</span></p>
-                {result.totalsNote && <p className="text-xs text-[#8E8E8A] leading-relaxed">{result.totalsNote}</p>}
-                <p className="text-xs text-[#8E8E8A] leading-relaxed">Your request is awaiting studio review. The studio will confirm availability, shipping and the final amount, then manually issue your invoice through the selected provider. No payment has been taken and no invoice has been sent automatically.</p>
-                <button type="button" onClick={onClose} className="px-4 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium bg-[#F5F5F3] text-[#0F0F0E]">Close</button>
-              </div>
-            ) : (
               <form onSubmit={submit} className="space-y-5">
                 {configError && <p className="text-xs text-[#FCA5A5] bg-[#450A0A] border border-[#7F1D1D] px-3 py-2">{configError}</p>}
                 {error && <p className="text-xs text-[#FCA5A5] bg-[#450A0A] border border-[#7F1D1D] px-3 py-2">{error}</p>}
@@ -345,7 +351,6 @@ export function PurchaseRequestModal({
                   {busy ? 'Submitting Request...' : `Submit Invoice Request${lines.length > 1 ? ` (${lines.length} artworks)` : ''}`}
                 </button>
               </form>
-            )}
           </div>
         </div>
       </div>
