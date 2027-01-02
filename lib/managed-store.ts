@@ -315,6 +315,36 @@ export async function writeJsonBlob<T>(
   }
 }
 
+function normalizeShippingRate(rate: Partial<DestinationRate>): DestinationRate | null {
+  const scope = rate.scope;
+  const code = typeof rate.code === 'string' ? rate.code.trim().toUpperCase() : '';
+  if ((scope !== 'country' && scope !== 'region' && scope !== 'rest_of_world') || !code) return null;
+  const amountUsd =
+    typeof rate.amountUsd === 'number' && Number.isFinite(rate.amountUsd) ? rate.amountUsd : null;
+  const amountNgn =
+    typeof (rate as { amountNgn?: unknown }).amountNgn === 'number' &&
+    Number.isFinite((rate as { amountNgn?: number }).amountNgn)
+      ? ((rate as { amountNgn?: number }).amountNgn as number)
+      : null;
+  return {
+    id: typeof rate.id === 'string' && rate.id ? rate.id : generateId('rate'),
+    scope,
+    code,
+    amountUsd,
+    ...(amountNgn !== null ? { amountNgn } : {}),
+    customQuoteRequired: Boolean(rate.customQuoteRequired) || amountUsd === null,
+  };
+}
+
+function normalizeShippingProfile(profile: ShippingProfile): ShippingProfile {
+  return {
+    ...profile,
+    rates: (Array.isArray(profile.rates) ? profile.rates : [])
+      .map((rate) => normalizeShippingRate(rate as unknown as Partial<DestinationRate>))
+      .filter((rate): rate is DestinationRate => Boolean(rate)),
+  };
+}
+
 function defaultShippingProfile(): ShippingProfile {
   const now = new Date().toISOString();
   return {
@@ -394,7 +424,10 @@ function normalizeData(data: LegacyStoredData | null): ManagedData {
     throw new Error('Stored managed data is empty or invalid; existing Blob data was not replaced.');
   }
   const now = new Date().toISOString();
-  const profiles = Array.isArray(data.profiles) ? data.profiles : [];
+  const profiles = (Array.isArray(data?.profiles) && data.profiles.length > 0
+    ? data.profiles
+    : seedManagedData().profiles
+  ).map(normalizeShippingProfile);
 
   let catalogue: CatalogueArtwork[];
   let shopListings: ShopListing[];
@@ -781,12 +814,12 @@ export async function createProfileRecord(
 ): Promise<ShippingProfile> {
   const data = await readConfiguredData();
   const now = new Date().toISOString();
-  const record: ShippingProfile = {
+  const record: ShippingProfile = normalizeShippingProfile({
     ...profile,
     id: generateId('profile'),
     createdAt: now,
     updatedAt: now,
-  };
+  });
   await writeJsonBlob(STORE_KEY, { ...data, profiles: [...data.profiles, record] });
   return record;
 }
@@ -798,12 +831,12 @@ export async function updateProfileRecord(
   const data = await readConfiguredData();
   const existing = data.profiles.find((item) => item.id === id);
   if (!existing) throw new Error('Shipping profile not found.');
-  const record: ShippingProfile = {
+  const record: ShippingProfile = normalizeShippingProfile({
     ...profile,
     id: existing.id,
     createdAt: existing.createdAt,
     updatedAt: new Date().toISOString(),
-  };
+  });
   // Rates are stored once on the profile; every assigned shop listing reads them live.
   await writeJsonBlob(STORE_KEY, {
     ...data,

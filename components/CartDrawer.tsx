@@ -99,11 +99,41 @@ export function CartDrawer() {
     ({ artwork }) => !getShippingProfile(artwork),
   );
   const hasCustomQuote = shippingLines.some((line) => line.quote.status === 'custom_quote');
-  const shippingTotalUsd = shippingLines.reduce(
-    (sum, line) =>
-      sum + (line.quote.status === 'fixed' ? line.quote.amountUsd * line.quantity : 0),
-    0,
-  );
+  const isNgnDisplay = currency === 'NGN';
+
+  // Shipping display/calc uses the same currency as artwork pricing:
+  // - Nigeria (NGN) visitors: NGN shipping amount for NG destinations (studio-entered), else USD base fallback shown as USD only when unavoidable.
+  // - International visitors: USD base shipping converted via existing currency-conversion system (formatUsdAmount).
+  const shippingLineDisplay = (line: ShippingLine): { text: string; amountForTotal: number | null; currency: 'NGN' | 'DISPLAY_USD' | null } => {
+    if (line.quote.status !== 'fixed') return { text: line.quote.status === 'custom_quote' ? 'Custom quote required' : 'Unavailable', amountForTotal: null, currency: null };
+    if (isNgnDisplay) {
+      if (typeof line.quote.amountNgn === 'number') {
+        return { text: formatAmount(line.quote.amountNgn * line.quantity, 'NGN'), amountForTotal: line.quote.amountNgn * line.quantity, currency: 'NGN' };
+      }
+      // Fallback: no NGN shipping set for this destination; show USD base as USD (do not mislabel/invent NGN).
+      if (typeof line.quote.amountUsd === 'number') {
+        const usd = line.quote.amountUsd * line.quantity;
+        return { text: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(usd) + ' (USD)', amountForTotal: null, currency: 'DISPLAY_USD' };
+      }
+      return { text: 'Custom quote required', amountForTotal: null, currency: null };
+    }
+    // International display: USD base converted by existing currency system.
+    if (typeof line.quote.amountUsd === 'number') {
+      return { text: formatUsdAmount(line.quote.amountUsd * line.quantity), amountForTotal: line.quote.amountUsd * line.quantity, currency: 'DISPLAY_USD' };
+    }
+    // USD base missing (e.g. NGN-only rate) - cannot safely convert NGN to international currency here.
+    return { text: 'To be confirmed', amountForTotal: null, currency: null };
+  };
+
+  const shippingDisplays = shippingLines.map(shippingLineDisplay);
+  const hasShippingTotalUnknown = shippingDisplays.some((s) => s.amountForTotal === null);
+  const shippingTotalNgn = isNgnDisplay && !hasShippingTotalUnknown
+    ? shippingDisplays.reduce((sum, s) => sum + (s.amountForTotal ?? 0), 0)
+    : null;
+  const shippingTotalUsd = !isNgnDisplay && !hasShippingTotalUnknown
+    ? shippingDisplays.reduce((sum, s) => sum + (s.amountForTotal ?? 0), 0)
+    : null;
+
   const artworkTotalUsd = resolvedItems.reduce(
     (sum, { artwork, quantity }) => sum + (artwork.priceUsd ?? 0) * quantity,
     0,
@@ -120,7 +150,9 @@ export function CartDrawer() {
     currency === 'NGN'
       ? formatAmount(artworkTotalNgn, 'NGN')
       : formatUsdAmount(artworkTotalUsd);
-  const shippingTotalDisplay = formatUsdAmount(shippingTotalUsd);
+  const shippingTotalDisplay = isNgnDisplay
+    ? (shippingTotalNgn !== null ? formatAmount(shippingTotalNgn, 'NGN') : (hasCustomQuote || hasMissingShippingProfile ? 'To be confirmed' : 'To be confirmed'))
+    : (shippingTotalUsd !== null ? formatUsdAmount(shippingTotalUsd) : 'To be confirmed');
   const missingLocalPrice = resolvedItems.some(({ artwork }) =>
     currency === 'NGN'
       ? typeof artwork.priceNgn !== 'number' && typeof artwork.priceUsd !== 'number'
@@ -295,7 +327,9 @@ export function CartDrawer() {
                     <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">
                       Estimated Shipping — {countryName(destinationCountry)}
                     </p>
-                    {shippingLines.map((line) => (
+                    {shippingLines.map((line) => {
+                      const sd = shippingLineDisplay(line);
+                      return (
                       <div
                         key={line.artworkId}
                         className="flex items-start justify-between gap-3 text-xs"
@@ -305,29 +339,16 @@ export function CartDrawer() {
                           <span className="block text-[10px] text-[#7A7A76]">
                             {line.profile?.name ?? 'No shipping profile'}
                             {line.quote.status !== 'unavailable'
-                              ? ` · ${line.quote.scope === 'country'
-                                  ? 'Country rate'
-                                  : line.quote.scope === 'region'
-                                    ? 'Regional rate'
-                                    : 'Rest of World rate'}`
+                              ? ` · ${line.quote.scope === 'country' ? 'Country rate' : line.quote.scope === 'region' ? 'Regional rate' : 'Rest of World rate'}`
                               : ''}
                           </span>
                         </span>
-                        <span
-                          className={`text-right shrink-0 tabular-nums ${
-                            line.quote.status === 'fixed' ? 'text-[#F5F5F3]' : 'text-[#FDE68A]'
-                          }`}
-                        >
-                          {line.quote.status === 'fixed'
-                            ? formatUsdAmount(line.quote.amountUsd * line.quantity)
-                            : line.quote.status === 'custom_quote'
-                              ? 'Custom quote required'
-                              : 'Unavailable'}
+                        <span className={`text-right shrink-0 tabular-nums ${line.quote.status === 'fixed' ? 'text-[#F5F5F3]' : 'text-[#FDE68A]'}`}>
+                          {sd.text}
                         </span>
                       </div>
-                    ))}
+                    ); })}
                   </div>
-
                   <div className="flex items-center justify-between text-sm border-t border-[#262624] pt-3">
                     <span className="text-[#9A9A95]">Estimated Total</span>
                     <span className="font-medium text-[#F5F5F3] tabular-nums text-right">
@@ -337,16 +358,15 @@ export function CartDrawer() {
                           ? 'Custom shipping quote required'
                           : missingLocalPrice
                             ? 'Enquiry'
-                            : currency === 'NGN'
-                              ? `${artworkSubtotalDisplay} + ${shippingTotalDisplay} shipping`
-                              : formatUsdAmount(artworkTotalUsd + shippingTotalUsd)}
+                            : isNgnDisplay
+                              ? (shippingTotalNgn !== null ? formatAmount(artworkTotalNgn + shippingTotalNgn, 'NGN') : (hasShippingTotalUnknown ? `${artworkSubtotalDisplay} + shipping to be confirmed` : `${artworkSubtotalDisplay} + ${shippingTotalDisplay}`))
+                              : (shippingTotalUsd !== null ? formatUsdAmount(artworkTotalUsd + shippingTotalUsd) : 'To be confirmed')}
                     </span>
                   </div>
 
-                  {currency === 'NGN' && !hasCustomQuote && !hasMissingShippingProfile && (
+                  {isNgnDisplay && !hasCustomQuote && !hasMissingShippingProfile && hasShippingTotalUnknown && (
                     <p className="text-[11px] text-[#7A7A76] leading-relaxed">
-                      Shipping is quoted in USD and shown separately from the Nigeria local price.
-                      Final conversion is confirmed by the studio on the invoice.
+                      Some shipping amounts are not set in NGN for this destination. The studio will confirm the final shipping/total before invoicing.
                     </p>
                   )}
 
@@ -394,3 +414,7 @@ export function CartDrawer() {
     </div>
   );
 }
+
+
+
+

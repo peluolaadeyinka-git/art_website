@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useMemo, useState } from 'react';
 import {
@@ -24,6 +24,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
   SectionHeading,
+  CollapsibleSection,
 } from '@/components/manage/ui';
 
 interface ProfileManagerProps {
@@ -38,6 +39,7 @@ interface EditableRate {
   id: string;
   code: string;
   amountUsd: string;
+  amountNgn?: string;
   customQuoteRequired: boolean;
 }
 
@@ -76,6 +78,7 @@ function profileToForm(profile: ShippingProfile): ProfileFormValues {
         id: rate.id,
         code: String(rate.code),
         amountUsd: rate.amountUsd != null ? String(rate.amountUsd) : '',
+        amountNgn: rate.amountNgn != null ? String(rate.amountNgn) : '',
         customQuoteRequired: rate.customQuoteRequired,
       })),
   };
@@ -100,13 +103,24 @@ function formToPayload(form: ProfileFormValues) {
       amountUsd: rate.customQuoteRequired || rate.amountUsd === '' ? null : Number(rate.amountUsd),
       customQuoteRequired: rate.customQuoteRequired || rate.amountUsd === '',
     })),
-    ...form.countryRates.map((rate) => ({
-      id: rate.id,
-      scope: 'country' as const,
-      code: rate.code,
-      amountUsd: rate.customQuoteRequired || rate.amountUsd === '' ? null : Number(rate.amountUsd),
-      customQuoteRequired: rate.customQuoteRequired || rate.amountUsd === '',
-    })),
+    ...form.countryRates.map((rate) => {
+      const amountUsd = rate.customQuoteRequired || rate.amountUsd === '' ? null : Number(rate.amountUsd);
+      const amountNgnRaw = (rate.amountNgn || '').trim();
+      const amountNgn = amountNgnRaw === '' ? null : Number(amountNgnRaw);
+      const isNigeria = rate.code === 'NG';
+      // For Nigeria, a fixed NGN amount can satisfy the quote; USD remains the international base when provided.
+      const customQuoteRequired = isNigeria
+        ? rate.customQuoteRequired || (amountUsd === null && amountNgn === null)
+        : rate.customQuoteRequired || amountUsd === null;
+      return {
+        id: rate.id,
+        scope: 'country' as const,
+        code: rate.code,
+        amountUsd,
+        ...(isNigeria && amountNgn !== null ? { amountNgn } : {}),
+        customQuoteRequired,
+      };
+    }),
   ];
   return {
     name: form.name,
@@ -211,13 +225,21 @@ export function ProfileManager({
       ...prev,
       [group]: [
         ...prev[group],
-        {
-          id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          code: firstAvailable,
-          amountUsd: '',
-          customQuoteRequired: true,
-        },
-      ],
+        group === 'countryRates'
+          ? {
+              id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              code: firstAvailable,
+              amountUsd: '',
+              amountNgn: '',
+              customQuoteRequired: true,
+            }
+          : {
+              id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              code: firstAvailable,
+              amountUsd: '',
+              customQuoteRequired: true,
+            },
+      ] as ProfileFormValues[typeof group],
     }));
   };
 
@@ -344,13 +366,13 @@ export function ProfileManager({
   return (
     <section id="shipping-profiles" className="space-y-10 scroll-mt-20">
       <SectionHeading
-        eyebrow="Section 03 · Shipping"
+        eyebrow="Section 03 Â· Shipping"
         title="Shipping Profile Management"
         description="Create reusable shipping profiles with independent USD rates for specific countries, regions and the Rest of World, or mark destinations as requiring a custom quotation. Profiles are assigned to shop listings only; rates are shared live by every assigned listing."
       />
 
       <Notice tone="info">
-        <strong>Rate priority:</strong> Specific Country rate → Regional rate → Rest of World rate.
+        <strong>Rate priority:</strong> Specific Country rate â†’ Regional rate â†’ Rest of World rate.
         If the matched destination requires a custom quote, the public shop displays that instead of
         inventing a price. All rates are stored in USD and converted for display using the existing
         website currency system.
@@ -364,7 +386,7 @@ export function ProfileManager({
               {editingId ? `Edit Profile: ${form.name}` : 'Create Shipping Profile'}
             </h3>
             <p className="text-xs text-[#8E8E8A] mt-1">
-              Examples: Hard Envelope Shipping, Standard Rolled Tube, Small Box Shipping, Large Crate Shipping — create as many as you need.
+              Examples: Hard Envelope Shipping, Standard Rolled Tube, Small Box Shipping, Large Crate Shipping â€” create as many as you need.
             </p>
           </div>
           {editingId && (
@@ -553,10 +575,10 @@ export function ProfileManager({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h4 className="text-sm uppercase tracking-[0.12em] text-[#F5F5F3]">
-                  Specific Country Rates (USD)
+                  Specific Country Rates
                 </h4>
                 <p className="text-xs text-[#8E8E8A] mt-1">
-                  Highest priority. Search by country name or ISO code.
+                  Highest priority. International rates are USD (converted for display). Nigeria (NG) can also have a separate NGN shipping amount.
                 </p>
               </div>
               <button type="button" onClick={() => addRate('countryRates')} className={SECONDARY_BUTTON}>
@@ -583,10 +605,10 @@ export function ProfileManager({
                         )}
                         value={rate.code}
                         onChange={(value) => updateRate('countryRates', rate.id, { code: value })}
-                        placeholder="Search countries…"
+                        placeholder="Search countriesâ€¦"
                       />
                     </div>
-                    <div className="sm:col-span-3">
+                    <div className="sm:col-span-2">
                       <label className={LABEL_CLASS}>Rate (USD)</label>
                       <input
                         type="number"
@@ -598,10 +620,25 @@ export function ProfileManager({
                         onChange={(e) =>
                           updateRate('countryRates', rate.id, { amountUsd: e.target.value })
                         }
-                        placeholder="Amount"
+                        placeholder="USD"
                       />
                     </div>
-                    <div className="sm:col-span-3">
+                    <div className="sm:col-span-2">
+                      <label className={LABEL_CLASS}>Nigeria (NGN){rate.code === 'NG' ? '' : ' - NG only'}</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        disabled={rate.customQuoteRequired || rate.code !== 'NG'}
+                        className={INPUT_CLASS}
+                        value={rate.amountNgn ?? ''}
+                        onChange={(e) =>
+                          updateRate('countryRates', rate.id, { amountNgn: e.target.value })
+                        }
+                        placeholder={rate.code === 'NG' ? 'NGN' : 'â€”'}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
                       <label className="flex items-center gap-2 text-xs text-[#B8B8B3] pb-2.5 cursor-pointer">
                         <input
                           type="checkbox"
@@ -654,7 +691,7 @@ export function ProfileManager({
                   options={countryOptions}
                   value={previewCountry}
                   onChange={setPreviewCountry}
-                  placeholder="Select a destination…"
+                  placeholder="Select a destinationâ€¦"
                 />
               </div>
             </div>
@@ -670,7 +707,7 @@ export function ProfileManager({
               {previewQuote.status !== 'unavailable' && (
                 <span className="text-xs text-[#8E8E8A]">
                   {' '}
-                  · {previewQuote.scope === 'country'
+                  Â· {previewQuote.scope === 'country'
                     ? 'Country rate'
                     : previewQuote.scope === 'region'
                       ? 'Regional rate'
@@ -700,10 +737,8 @@ export function ProfileManager({
       </div>
 
       {/* Existing Profiles */}
-      <div className="space-y-5">
-        <h3 className="text-lg font-light uppercase tracking-wide text-[#F5F5F3]">
-          Existing Shipping Profiles ({profiles.length})
-        </h3>
+      <CollapsibleSection title="Existing Shipping Profiles" count={profiles.length} className="space-y-0" defaultOpen>
+        <div className="space-y-5">
 
         {deleteBlocked && (
           <Notice tone="error">
@@ -716,7 +751,7 @@ export function ProfileManager({
               <ul className="list-disc pl-5 space-y-1">
                 {deleteBlocked.listings.map((listing) => (
                   <li key={listing.id}>
-                    {listing.catalogCode} — {listing.title}
+                    {listing.catalogCode} â€” {listing.title}
                   </li>
                 ))}
               </ul>
@@ -773,8 +808,8 @@ export function ProfileManager({
                   </div>
 
                   <div className="text-[11px] text-[#8E8E8A] leading-relaxed border-t border-[#262624] pt-3">
-                    {countryCount} country rate{countryCount === 1 ? '' : 's'} ·{' '}
-                    {regionCount} regional rate{regionCount === 1 ? '' : 's'} · Rest of World:{' '}
+                    {countryCount} country rate{countryCount === 1 ? '' : 's'} Â·{' '}
+                    {regionCount} regional rate{regionCount === 1 ? '' : 's'} Â· Rest of World:{' '}
                     {row?.customQuoteRequired || row?.amountUsd == null
                       ? 'Custom quote required'
                       : `$${row.amountUsd} USD`}
@@ -836,7 +871,7 @@ export function ProfileManager({
                           {assigned.map((work) => (
                             <li key={work.id} className="flex items-center justify-between gap-2">
                               <span className="truncate">
-                                {work.catalogCode} — {work.title}
+                                {work.catalogCode} â€” {work.title}
                               </span>
                               <span className="text-[10px] uppercase tracking-[0.1em] text-[#8E8E8A] shrink-0">
                                 {work.published ? 'Published' : 'Hidden'}
@@ -852,7 +887,11 @@ export function ProfileManager({
             })}
           </div>
         )}
-      </div>
+        </div>
+      </CollapsibleSection>
     </section>
   );
 }
+
+
+

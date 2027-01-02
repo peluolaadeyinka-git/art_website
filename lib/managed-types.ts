@@ -1,9 +1,9 @@
-import type { Artwork, ArtworkAvailability, ArtworkCategory } from '@/data/artworks';
+﻿import type { Artwork, ArtworkAvailability, ArtworkCategory } from '@/data/artworks';
 import type { ShippingProfile } from '@/lib/shipping-types';
 
 /**
  * The Artwork Catalogue documents the artist's complete body of work.
- * It carries presentation/documentation fields only — no shop prices,
+ * It carries presentation/documentation fields only â€” no shop prices,
  * shipping profiles or publication controls are required.
  */
 export interface CatalogueArtwork extends Artwork {
@@ -22,7 +22,7 @@ export interface CatalogueArtwork extends Artwork {
  */
 export interface ShopListing {
   id: string;
-  /** Foreign key to CatalogueArtwork.id — artwork details are never duplicated here. */
+  /** Foreign key to CatalogueArtwork.id â€” artwork details are never duplicated here. */
   catalogueId: string;
   /** Controls visibility in the public /shop only. */
   published: boolean;
@@ -95,6 +95,8 @@ export interface InvoiceRequestItemSnapshot {
   shippingQuoteStatus: 'fixed' | 'custom_quote' | 'unavailable';
   shippingQuoteLabel: string;
   shippingAmountUsd: number | null;
+  /** Nigeria-local shipping amount (NGN) when applicable; preserves NGN base. */
+  shippingAmountNgn?: number | null;
 }
 
 export interface InvoiceRequest {
@@ -229,3 +231,5 @@ export interface ListingFormValues {
   shippingNote: string;
   shippingProfileId: string;
 }
+
+

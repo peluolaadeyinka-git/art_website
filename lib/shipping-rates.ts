@@ -6,7 +6,16 @@ export const REST_OF_WORLD_CODE = 'ROW';
 export type ShippingQuote =
   | {
       status: 'fixed';
-      amountUsd: number;
+      /** International/base shipping amount in USD (always preserved when provided). */
+      amountUsd: number | null;
+      /**
+       * Nigeria-local shipping amount (NGN) when the destination is Nigeria and the matched
+       * rate provides a studio-entered NGN amount. Used alongside Nigeria NGN artwork pricing.
+       */
+      amountNgn: number | null;
+      /** Amount in the destination's local checkout currency (NGN for NG, otherwise USD base). */
+      amountLocal: number;
+      localCurrency: 'USD' | 'NGN';
       profileId: string;
       profileName: string;
       scope: DestinationRate['scope'];
@@ -113,9 +122,34 @@ export function calculateShippingQuote(
   }
 
   const matchedLabel = rateLabel(matched);
-  const requiresQuote =
-    matched.customQuoteRequired || typeof matched.amountUsd !== 'number' || !Number.isFinite(matched.amountUsd);
+  const amountUsd =
+    typeof matched.amountUsd === 'number' && Number.isFinite(matched.amountUsd)
+      ? matched.amountUsd
+      : null;
+  const amountNgn =
+    typeof matched.amountNgn === 'number' && Number.isFinite(matched.amountNgn)
+      ? matched.amountNgn
+      : null;
+  const isNigeriaDestination = code === 'NG';
 
+  // Nigeria destination: prefer studio-entered NGN shipping when provided (kept alongside NGN artwork pricing).
+  // Fallback to USD base amount when no NGN shipping is set.
+  if (isNigeriaDestination && amountNgn !== null) {
+    return {
+      status: 'fixed',
+      amountUsd,
+      amountNgn,
+      amountLocal: amountNgn,
+      localCurrency: 'NGN',
+      profileId: profile.id,
+      profileName: profile.name,
+      scope: matched.scope,
+      matchedLabel,
+    };
+  }
+
+  // International (or Nigeria without NGN amount): use USD base and convert for display via existing currency system.
+  const requiresQuote = matched.customQuoteRequired || amountUsd === null;
   if (requiresQuote) {
     return {
       status: 'custom_quote',
@@ -128,7 +162,10 @@ export function calculateShippingQuote(
 
   return {
     status: 'fixed',
-    amountUsd: matched.amountUsd as number,
+    amountUsd,
+    amountNgn,
+    amountLocal: amountUsd,
+    localCurrency: 'USD',
     profileId: profile.id,
     profileName: profile.name,
     scope: matched.scope,

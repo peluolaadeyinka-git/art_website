@@ -1,4 +1,7 @@
-import React from 'react';
+﻿'use client';
+
+import React, { useId, useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 export const INPUT_CLASS =
   'w-full px-3 py-2.5 text-sm bg-[#0F0F0E] border border-[#2E2E2B] text-[#F5F5F3] placeholder:text-[#5C5C58] focus:outline-none focus:border-[#F5F5F3] disabled:opacity-50';
@@ -54,3 +57,49 @@ export function SectionHeading({
     </div>
   );
 }
+
+export function CollapsibleSection({
+  title,
+  count,
+  defaultOpen = true,
+  children,
+  className = '',
+  titleClassName = 'text-lg font-light uppercase tracking-wide text-[#F5F5F3]',
+}: {
+  title: string;
+  count?: number;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+  className?: string;
+  titleClassName?: string;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const contentId = useId();
+  const label = typeof count === 'number' ? `${title} (${count})` : title;
+
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={contentId}
+        className="w-full flex items-center justify-between gap-3 text-left group"
+      >
+        <span className={titleClassName}>{label}</span>
+        <span className="shrink-0 text-[#9A9A95] group-hover:text-[#F5F5F3] transition-colors" aria-hidden="true">
+          {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        </span>
+      </button>
+      {open && (
+        <div id={contentId} className="mt-5">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+
+

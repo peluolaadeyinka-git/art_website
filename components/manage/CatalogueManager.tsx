@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ImageOff, Loader2, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
@@ -17,6 +17,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
   SectionHeading,
+  CollapsibleSection,
 } from '@/components/manage/ui';
 
 interface CatalogueManagerProps {
@@ -488,11 +489,9 @@ export function CatalogueManager({
       </div>
 
       {/* Catalogue List */}
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h3 className="text-lg font-light uppercase tracking-wide text-[#F5F5F3]">
-            Catalogue Artworks ({catalogue.length})
-          </h3>
+      <CollapsibleSection title="Catalogue Artworks" count={catalogue.length} className="space-y-0" defaultOpen>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-end gap-4">
           <input
             type="search"
             aria-label="Search catalogue artworks"
@@ -619,7 +618,9 @@ export function CatalogueManager({
             These are starter records loaded from the website source. Connect persistent storage to persist edits.
           </p>
         )}
-      </div>
+        </div>
+      </CollapsibleSection>
     </section>
   );
 }
+

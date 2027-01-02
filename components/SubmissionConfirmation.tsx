@@ -1,19 +1,23 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 
 export function SubmissionConfirmation({
+  eyebrow = 'Submission Received',
   title,
   reference,
   message,
   details = [],
+  closeLabel = 'Close',
   onClose,
 }: {
+  eyebrow?: string | null;
   title: string;
   reference?: string | null;
   message: string;
   details?: string[];
+  closeLabel?: string;
   onClose: () => void;
 }) {
   return (
@@ -31,9 +35,11 @@ export function SubmissionConfirmation({
               <CheckCircle2 className="w-5 h-5" strokeWidth={1.5} />
             </span>
             <div className="space-y-1">
-              <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
-                Submission Received
-              </p>
+              {eyebrow ? (
+                <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E8E8A]">
+                  {eyebrow}
+                </p>
+              ) : null}
               <h2 className="text-xl md:text-2xl font-light uppercase tracking-wide text-[#F5F5F3] leading-tight">
                 {title}
               </h2>
@@ -70,9 +76,10 @@ export function SubmissionConfirmation({
           onClick={onClose}
           className="w-full sm:w-auto min-h-[44px] px-7 py-3 text-[11px] uppercase tracking-[0.14em] font-medium bg-[#F5F5F3] text-[#0F0F0E] hover:bg-white transition-colors"
         >
-          Close
+          {closeLabel}
         </button>
       </div>
     </div>
   );
 }
+

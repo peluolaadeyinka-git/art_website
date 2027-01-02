@@ -3,8 +3,11 @@ import type { ShippingRegionId } from '@/lib/shipping-countries';
 export type DestinationScope = 'country' | 'region' | 'rest_of_world';
 
 /**
- * One destination rate, always in USD. A rate with customQuoteRequired = true
- * (or amountUsd = null) tells the shop to request an individual quotation.
+ * Destination shipping rate.
+ * - International destinations use `amountUsd` (USD base, converted for display via existing currency system).
+ * - Nigeria-specific destinations may also set `amountNgn` (studio-entered NGN); when present it is used
+ *   for Nigeria checkout/display alongside Nigeria NGN artwork pricing.
+ * A rate with customQuoteRequired = true (or no applicable amount) requires an individual quotation.
  */
 export interface DestinationRate {
   id: string;
@@ -12,6 +15,8 @@ export interface DestinationRate {
   /** ISO2 country code, ShippingRegionId, or 'ROW' for Rest of World. */
   code: string | ShippingRegionId;
   amountUsd: number | null;
+  /** Optional Nigeria-local shipping amount (NGN). Used when destination is Nigeria (NG). */
+  amountNgn?: number | null;
   customQuoteRequired: boolean;
 }
 
@@ -42,6 +47,8 @@ export interface ProfileFormValues {
     id: string;
     code: string;
     amountUsd: string;
+    /** Nigeria-local shipping amount (NGN), used for NG destination. */
+    amountNgn: string;
     customQuoteRequired: boolean;
   }>;
 }

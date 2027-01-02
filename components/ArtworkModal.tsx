@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -25,7 +25,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
   const [zoomedId, setZoomedId] = useState<string | null>(null);
   const [showPurchase, setShowPurchase] = useState(false);
   const { addItem, getShippingProfile, getShopArtwork } = useCart();
-  const { formatArtworkPrice, formatUsdAmount, isNigeria, countryCode } = useCurrency();
+  const { formatArtworkPrice, formatUsdAmount, formatAmount, isNigeria, countryCode } = useCurrency();
   const shopArtwork = artwork ? getShopArtwork(artwork.id) : null;
   const shippingProfile = shopArtwork ? getShippingProfile(shopArtwork) : null;
   const zoomed = Boolean(artwork && zoomedId === artwork.id);
@@ -146,7 +146,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
               src={activeImage}
               alt={
                 imageCount > 1
-                  ? `${artwork.imageAlt} — image ${safeImageIndex + 1} of ${imageCount}`
+                  ? `${artwork.imageAlt} â€” image ${safeImageIndex + 1} of ${imageCount}`
                   : artwork.imageAlt
               }
               title={artwork.title}
@@ -232,7 +232,7 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
           <div className="space-y-5">
             <div className="space-y-2 pr-10">
               <p className="text-[10px] tracking-[0.16em] uppercase text-[#8E8E8A] tabular-nums">
-                {artwork.catalogCode} · {artwork.category}
+                {artwork.catalogCode} Â· {artwork.category}
               </p>
               <h2 className="text-2xl font-light uppercase tracking-wide text-[#F5F5F3] leading-tight">
                 {artwork.title}
@@ -288,14 +288,14 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
                   <dd className="col-span-2 text-[#B8B8B3] space-y-1">
                     <p className="tabular-nums">
                       {shippingQuote.status === 'fixed'
-                        ? `${formatUsdAmount(shippingQuote.amountUsd)} to ${countryName(countryCode)}`
+                        ? `${(isNigeria && typeof shippingQuote.amountNgn === 'number') ? formatAmount(shippingQuote.amountNgn, 'NGN') : (typeof shippingQuote.amountUsd === 'number' ? formatUsdAmount(shippingQuote.amountUsd) : 'To be confirmed')} to ${countryName(countryCode)}`
                         : shippingQuote.status === 'custom_quote'
                           ? 'Custom shipping quotation required'
                           : 'Shipping profile not configured'}
                     </p>
                     {shippingQuote.status !== 'unavailable' && (
                       <p className="text-[11px] text-[#7A7A76]">
-                        {shippingProfile?.name} · {shippingQuote.scope === 'country'
+                        {shippingProfile?.name} Â· {shippingQuote.scope === 'country'
                           ? 'Country rate'
                           : shippingQuote.scope === 'region'
                             ? 'Regional rate'
@@ -368,3 +368,4 @@ export function ArtworkModal({ artwork, artworks, onClose, onSelect }: ArtworkMo
     </div>
   );
 }
+

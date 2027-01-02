@@ -1,4 +1,4 @@
-import { COUNTRY_BY_CODE, SHIPPING_REGIONS } from '@/lib/shipping-countries';
+﻿import { COUNTRY_BY_CODE, SHIPPING_REGIONS } from '@/lib/shipping-countries';
 import { REST_OF_WORLD_CODE } from '@/lib/shipping-rates';
 import type { DestinationRate, ProfileFormValues, ShippingProfile } from '@/lib/shipping-types';
 
@@ -27,6 +27,7 @@ export function profileToFormValues(profile: ShippingProfile): ProfileFormValues
         id: rate.id,
         code: String(rate.code),
         amountUsd: rate.amountUsd != null ? String(rate.amountUsd) : '',
+        amountNgn: rate.amountNgn != null ? String(rate.amountNgn) : '',
         customQuoteRequired: rate.customQuoteRequired,
       })),
   };
@@ -105,12 +106,17 @@ export function validateProfilePayload(
       throw new Error(`Duplicate rate for ${code}. Remove the duplicate before saving.`);
     }
     seen.add(key);
+    const amountNgn = parseRateAmount(entry.amountNgn, `${scope} rate NGN`);
+    const isNigeria = scope === 'country' && code === 'NG';
     rates.push({
       id: typeof entry.id === 'string' && entry.id ? entry.id : `rate-${scope}-${code}-${Date.now()}`,
       scope,
       code,
-      amountUsd: customQuoteRequired || amountUsd === null ? null : amountUsd,
-      customQuoteRequired: customQuoteRequired || amountUsd === null,
+      amountUsd: isNigeria ? (customQuoteRequired && amountNgn === null ? null : amountUsd) : (customQuoteRequired || amountUsd === null ? null : amountUsd),
+      ...(isNigeria && amountNgn !== null ? { amountNgn } : {}),
+      customQuoteRequired: isNigeria
+        ? (customQuoteRequired || (amountUsd === null && amountNgn === null))
+        : (customQuoteRequired || amountUsd === null),
     });
   }
 
@@ -126,3 +132,4 @@ export function validateProfilePayload(
 
   return { name, description, active, rates };
 }
+

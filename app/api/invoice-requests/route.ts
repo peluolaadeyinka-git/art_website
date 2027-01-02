@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { apiError, handleManageApiError } from '@/lib/api-helpers';
 import { ARTIST_PROFILE } from '@/data/artist';
@@ -129,6 +129,7 @@ export async function POST(request: Request) {
               ? `Custom quote required (${quote.matchedLabel})`
               : 'Unavailable',
         shippingAmountUsd: quote.status === 'fixed' ? quote.amountUsd : null,
+        shippingAmountNgn: quote.status === 'fixed' ? (quote.amountNgn ?? null) : null,
       });
     }
 
@@ -136,6 +137,8 @@ export async function POST(request: Request) {
     const artworkSubtotalUsd = hasUnknown ? null : items.reduce((s, i) => s + (i.unitPriceUsd ?? 0) * i.quantity, 0);
     const shippingTotalUsd = hasUnknown ? null : items.reduce((s, i) => s + (i.shippingAmountUsd ?? 0) * i.quantity, 0);
     const estimatedTotalUsd = artworkSubtotalUsd != null && shippingTotalUsd != null ? artworkSubtotalUsd + shippingTotalUsd : null;
+    // Preserve Nigeria-local NGN shipping snapshot (and NGN artwork pricing already stored on catalogue/listing).
+    // No currency conversion is invented; USD totals remain USD-only when known.
     const toSelected = (usd: number | null) => (usd == null || !canAutoConvert ? null : Number((usd * rate).toFixed(2)));
 
     const duplicateSubmissionKey = createHash('sha256')
@@ -241,3 +244,4 @@ export async function POST(request: Request) {
     return handleManageApiError(error);
   }
 }
+

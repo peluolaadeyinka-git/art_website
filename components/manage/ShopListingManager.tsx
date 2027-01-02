@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useMemo, useState } from 'react';
 import { Check, ImageOff, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -21,6 +21,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
   SectionHeading,
+  CollapsibleSection,
 } from '@/components/manage/ui';
 
 interface ShopListingManagerProps {
@@ -457,10 +458,8 @@ export function ShopListingManager({
       </div>
 
       {/* Existing Shop Listings */}
-      <div className="space-y-5">
-        <h3 className="text-lg font-light uppercase tracking-wide text-[#F5F5F3]">
-          Shop Listings ({listings.length})
-        </h3>
+      <CollapsibleSection title="Shop Listings" count={listings.length} className="space-y-0" defaultOpen>
+        <div className="space-y-5">
 
         {listings.length === 0 ? (
           <Notice tone="info">
@@ -588,7 +587,9 @@ export function ShopListingManager({
             storage to persist edits.
           </p>
         )}
-      </div>
+        </div>
+      </CollapsibleSection>
     </section>
   );
 }
+

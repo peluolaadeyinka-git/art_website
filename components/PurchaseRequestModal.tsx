@@ -110,17 +110,81 @@ export function PurchaseRequestModal({
   const lines = useMemo(() => normalizedItems.map((line) => {
     const quote = calculateShippingQuote(line.shippingProfile, customer.country);
     const unitUsd = line.artwork.priceUsd;
-    const shippingUsd = quote.status === 'fixed' ? quote.amountUsd : null;
-    return { ...line, quote, unitUsd, shippingUsd };
+    const unitNgn = line.artwork.priceNgn;
+    const isNigeria = (customer.country || '').toUpperCase() === 'NG';
+    // Shipping amount in the destination-local currency used for this checkout calculation.
+    // Nigeria: prefer studio-entered NGN shipping (matches NGN artwork pricing). International: USD base (converted for display).
+    const shippingLocal = quote.status === 'fixed'
+      ? (isNigeria && typeof quote.amountNgn === 'number' ? quote.amountNgn : (typeof quote.amountUsd === 'number' ? quote.amountUsd : null))
+      : null;
+    const shippingLocalCurrency: 'NGN' | 'USD' | null = quote.status === 'fixed'
+      ? (isNigeria && typeof quote.amountNgn === 'number' ? 'NGN' : (typeof quote.amountUsd === 'number' ? 'USD' : null))
+      : null;
+    return { ...line, quote, unitUsd, unitNgn, shippingLocal, shippingLocalCurrency, isNigeriaDestination: isNigeria };
   }), [normalizedItems, customer.country]);
 
+  const isNigeriaDestination = (customer.country || '').toUpperCase() === 'NG';
   const rate = config?.rates?.[currency] ?? (currency === 'USD' ? 1 : 0);
   const canConvert = currency === 'USD' || rate > 0;
   const converted = (usd: number | null) => (usd == null || !canConvert ? null : usd * rate);
+
+  // Artwork display/calculation:
+  // - Nigeria destination uses studio-entered NGN artwork price when present (no invented conversion).
+  // - International uses USD base and converts to selected invoice currency via existing configured rates.
+  const artworkLineAmount = (l: typeof lines[number]): { amount: number | null; convertibleFromUsd: boolean } => {
+    if (isNigeriaDestination) {
+      if (typeof l.unitNgn === 'number') return { amount: l.unitNgn * l.quantity, convertibleFromUsd: false };
+      if (typeof l.unitUsd === 'number') return { amount: l.unitUsd * l.quantity, convertibleFromUsd: true }; // fallback (USD)
+      return { amount: null, convertibleFromUsd: false };
+    }
+    if (typeof l.unitUsd === 'number') return { amount: l.unitUsd * l.quantity, convertibleFromUsd: true };
+    return { amount: null, convertibleFromUsd: false };
+  };
+
   const hasMissingProfile = lines.some((l) => !l.shippingProfile);
-  const hasUnknown = lines.some((l) => l.unitUsd == null || l.quote.status !== 'fixed' || l.shippingUsd == null);
-  const artworkSubtotalUsd = hasUnknown ? null : lines.reduce((s, l) => s + (l.unitUsd ?? 0) * l.quantity, 0);
-  const shippingTotalUsd = hasUnknown ? null : lines.reduce((s, l) => s + (l.shippingUsd ?? 0) * l.quantity, 0);
+  const hasUnknownShipping = lines.some((l) => l.quote.status !== 'fixed' || l.shippingLocal == null);
+  const hasUnknownArtwork = lines.some((l) => artworkLineAmount(l).amount == null);
+
+  // Totals in selected currency for display. Nigeria+NGN uses local NGN amounts directly when currency is USD? No:
+  // Invoice currency is USD/EUR/GBP (manual). Nigeria NGN amounts cannot be auto-converted without a studio rate.
+  // So for Nigeria destination we show NGN local amounts as informational and mark totals "To be confirmed" unless USD fallback applies.
+  const artworkSubtotalDisplayAmount = (() => {
+    if (hasUnknownArtwork) return null;
+    if (isNigeriaDestination) {
+      // If all NGN, we cannot auto-convert to USD/EUR/GBP without a rate; show as unconverted only when currency is USD and all were USD fallback.
+      const allNgn = lines.every((l) => typeof l.unitNgn === 'number');
+      if (allNgn) return null; // NGN totals not auto-converted to invoice currency
+      const allUsd = lines.every((l) => typeof l.unitUsd === 'number');
+      if (allUsd) return canConvert ? converted(lines.reduce((s, l) => s + (l.unitUsd ?? 0) * l.quantity, 0)) : null;
+      return null;
+    }
+    const usd = lines.reduce((s, l) => s + (l.unitUsd ?? 0) * l.quantity, 0);
+    return canConvert ? converted(usd) : null;
+  })();
+
+  const shippingTotalDisplayAmount = (() => {
+    if (hasUnknownShipping) return null;
+    if (isNigeriaDestination) {
+      const allNgn = lines.every((l) => l.shippingLocalCurrency === 'NGN' && typeof l.shippingLocal === 'number');
+      if (allNgn) return null; // NGN shipping not auto-converted to invoice currency
+      const allUsd = lines.every((l) => l.shippingLocalCurrency === 'USD' && typeof l.shippingLocal === 'number');
+      if (allUsd) return canConvert ? converted(lines.reduce((s, l) => s + (l.shippingLocal ?? 0) * l.quantity, 0)) : null;
+      return null;
+    }
+    const usd = lines.reduce((s, l) => s + (l.shippingLocal ?? 0) * l.quantity, 0);
+    return canConvert ? converted(usd) : null;
+  })();
+
+  const totalDisplayAmount = artworkSubtotalDisplayAmount != null && shippingTotalDisplayAmount != null
+    ? artworkSubtotalDisplayAmount + shippingTotalDisplayAmount
+    : null;
+
+  // Keep USD totals for server payload (existing behavior). Use only when USD-known.
+  // If a NGN-only shipping rate is used, USD shipping total is unknown; server will mark totals for studio confirmation.
+  const artworkSubtotalUsd = lines.some((l) => l.unitUsd == null) ? null : lines.reduce((s, l) => s + (l.unitUsd ?? 0) * l.quantity, 0);
+  const shippingTotalUsd = lines.some((l) => l.quote.status !== 'fixed' || typeof l.quote.amountUsd !== 'number')
+    ? null
+    : lines.reduce((s, l) => s + ((l.quote.status === 'fixed' && typeof l.quote.amountUsd === 'number' ? l.quote.amountUsd : 0) * l.quantity), 0);
   const totalUsd = artworkSubtotalUsd != null && shippingTotalUsd != null ? artworkSubtotalUsd + shippingTotalUsd : null;
 
   const updateCustomer = (patch: Partial<typeof customer>) => setCustomer((p) => ({ ...p, ...patch }));
@@ -184,15 +248,24 @@ export function PurchaseRequestModal({
   const single = normalizedItems.length === 1 ? normalizedItems[0].artwork : null;
 
   if (result) {
+    const customerName = customer.fullName.trim() || 'there';
+    const isSingle = normalizedItems.length === 1;
+    const artworkTitle = isSingle ? (normalizedItems[0].artwork.title || 'this artwork') : '';
+    const message = isSingle
+      ? `Thank you, ${customerName}. Your request to collect ‘${artworkTitle}’ has been received and saved for studio review.`
+      : `Thank you, ${customerName}. Your interest in collecting these artworks is appreciated. Your purchase request has been received and saved for studio review.`;
+
     return (
       <SubmissionConfirmation
-        title="Invoice Request Received"
+        eyebrow={null}
+        title="Purchase Request Received"
         reference={result.requestId}
-        message={result.message}
+        message={message}
         details={[
-          'Your request is awaiting studio review. The studio will confirm availability, shipping and the final amount, then manually issue your invoice through the selected provider. No payment has been taken and no invoice has been sent automatically.',
-          ...(result.totalsNote ? [result.totalsNote] : []),
+          'The studio will review your request, confirm artwork availability and shipping arrangements, and prepare your invoice through your selected payment provider. We will contact you using the details you provided.',
+          'No payment has been taken at this stage.',
         ]}
+        closeLabel="Continue Browsing"
         onClose={onClose}
       />
     );
@@ -285,27 +358,84 @@ export function PurchaseRequestModal({
                 </div>
 
                 <div className="border border-[#2A2A28] bg-[#181816] p-4 space-y-2">
-                  <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Estimated Total ({currency})</p>
+                  <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Estimated Total ({isNigeriaDestination ? 'NGN' : currency})</p>
                   <div className="space-y-1.5">
-                    {lines.map((line) => (
-                      <div key={line.artwork.id} className="flex justify-between gap-3 text-sm">
-                        <span className="text-[#9A9A95] min-w-0 truncate">{line.artwork.title}{line.quantity > 1 ? ` x${line.quantity}` : ''}</span>
-                        <span className="text-[#F5F5F3] tabular-nums shrink-0">{typeof line.unitUsd === 'number' && canConvert ? fmt(converted(line.unitUsd * line.quantity)!, currency) : 'To be confirmed'}</span>
-                      </div>
-                    ))}
+                    {lines.map((line) => {
+                      const a = artworkLineAmount(line);
+                      let text = 'To be confirmed';
+                      if (a.amount != null) {
+                        if (isNigeriaDestination) {
+                          text = typeof line.unitNgn === 'number'
+                            ? new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(line.unitNgn * line.quantity)
+                            : (canConvert && typeof line.unitUsd === 'number' ? fmt(converted(line.unitUsd * line.quantity)!, currency) : 'To be confirmed');
+                        } else {
+                          text = canConvert && typeof line.unitUsd === 'number' ? fmt(converted(line.unitUsd * line.quantity)!, currency) : 'To be confirmed';
+                        }
+                      }
+                      return (
+                        <div key={line.artwork.id} className="flex justify-between gap-3 text-sm">
+                          <span className="text-[#9A9A95] min-w-0 truncate">{line.artwork.title}{line.quantity > 1 ? ` x${line.quantity}` : ''}</span>
+                          <span className="text-[#F5F5F3] tabular-nums shrink-0">{text}</span>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <div className="flex justify-between text-sm border-t border-[#2A2A28] pt-2"><span className="text-[#9A9A95]">Artwork subtotal</span><span className="text-[#F5F5F3] tabular-nums">{artworkSubtotalUsd != null && canConvert ? fmt(converted(artworkSubtotalUsd)!, currency) : 'To be confirmed'}</span></div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-sm"><span className="text-[#9A9A95]">Shipping ({countryName(customer.country)})</span><span className="text-[#F5F5F3] tabular-nums">{shippingTotalUsd != null && canConvert ? fmt(converted(shippingTotalUsd)!, currency) : hasMissingProfile ? 'Shipping profile required' : 'To be confirmed'}</span></div>
-                    {lines.length > 1 && lines.map((line) => (
-                      <div key={`ship-${line.artwork.id}`} className="flex justify-between gap-3 text-[11px] text-[#8E8E8A]">
-                        <span className="truncate">{line.artwork.title}{line.quantity > 1 ? ` x${line.quantity}` : ''}</span>
-                        <span className="shrink-0">{!line.shippingProfile ? 'Profile required' : line.quote.status === 'fixed' && canConvert ? fmt(converted(line.shippingUsd! * line.quantity)!, currency) : line.quote.status === 'custom_quote' ? 'Custom quote' : 'To be confirmed'}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex justify-between text-sm border-t border-[#2A2A28] pt-2"><span className="text-[#9A9A95]">Estimated total</span><span className="text-[#F5F5F3] tabular-nums">{totalUsd != null && canConvert ? fmt(converted(totalUsd)!, currency) : 'Studio will confirm'}</span></div>
-                  <p className="text-[11px] text-[#8E8E8A] leading-relaxed">{totalUsd != null && canConvert ? (currency === 'USD' ? 'Estimate based on current USD artwork and shipping rates. The studio confirms the final invoice before issuing it.' : `Estimate converted from USD using a studio-configured rate (1 USD = ${rate} ${currency}). The studio confirms the final converted amount before issuing the invoice.`) : (!canConvert ? `No automatic ${currency} conversion is applied because no studio rate is configured. The studio will confirm the final ${currency} amount before issuing the invoice.` : 'Shipping or final pricing requires studio confirmation before an invoice is issued.')}</p>
+                  {(() => {
+                    const ngnFmt = (n: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
+                    const artworkSubtotalText = isNigeriaDestination
+                      ? (lines.every((l) => typeof l.unitNgn === 'number')
+                          ? ngnFmt(lines.reduce((s, l) => s + (l.unitNgn as number) * l.quantity, 0))
+                          : (artworkSubtotalDisplayAmount != null ? fmt(artworkSubtotalDisplayAmount, currency) : 'To be confirmed'))
+                      : (artworkSubtotalDisplayAmount != null ? fmt(artworkSubtotalDisplayAmount, currency) : 'To be confirmed');
+                    const shippingTotalText = hasMissingProfile
+                      ? 'Shipping profile required'
+                      : isNigeriaDestination
+                        ? (lines.every((l) => l.quote.status === 'fixed' && l.shippingLocalCurrency === 'NGN' && typeof l.shippingLocal === 'number')
+                            ? ngnFmt(lines.reduce((s, l) => s + (l.shippingLocal as number) * l.quantity, 0))
+                            : (shippingTotalDisplayAmount != null ? fmt(shippingTotalDisplayAmount, currency) : (hasUnknownShipping ? 'To be confirmed' : 'To be confirmed')))
+                        : (shippingTotalDisplayAmount != null ? fmt(shippingTotalDisplayAmount, currency) : (hasUnknownShipping ? 'To be confirmed' : 'To be confirmed'));
+                    const totalText = hasMissingProfile
+                      ? 'Shipping profile required'
+                      : isNigeriaDestination
+                        ? (lines.every((l) => typeof l.unitNgn === 'number') && lines.every((l) => l.quote.status === 'fixed' && l.shippingLocalCurrency === 'NGN' && typeof l.shippingLocal === 'number')
+                            ? ngnFmt(lines.reduce((s, l) => s + ((l.unitNgn as number) + (l.shippingLocal as number)) * l.quantity, 0))
+                            : (totalDisplayAmount != null ? fmt(totalDisplayAmount, currency) : 'Studio will confirm'))
+                        : (totalDisplayAmount != null ? fmt(totalDisplayAmount, currency) : 'Studio will confirm');
+                    return (
+                      <>
+                        <div className="flex justify-between text-sm border-t border-[#2A2A28] pt-2"><span className="text-[#9A9A95]">Artwork subtotal</span><span className="text-[#F5F5F3] tabular-nums">{artworkSubtotalText}</span></div>
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-sm"><span className="text-[#9A9A95]">Shipping ({countryName(customer.country)})</span><span className="text-[#F5F5F3] tabular-nums">{shippingTotalText}</span></div>
+                          {lines.length > 1 && lines.map((line) => {
+                            let lineShip = 'To be confirmed';
+                            if (!line.shippingProfile) lineShip = 'Profile required';
+                            else if (line.quote.status === 'custom_quote') lineShip = 'Custom quote';
+                            else if (line.quote.status === 'fixed') {
+                              if (isNigeriaDestination && line.shippingLocalCurrency === 'NGN' && typeof line.shippingLocal === 'number') lineShip = ngnFmt(line.shippingLocal * line.quantity);
+                              else if (line.shippingLocalCurrency === 'USD' && typeof line.shippingLocal === 'number' && canConvert) lineShip = fmt(converted(line.shippingLocal * line.quantity)!, currency);
+                              else if (line.shippingLocalCurrency === 'USD' && typeof line.shippingLocal === 'number') lineShip = fmt(line.shippingLocal * line.quantity, 'USD');
+                            }
+                            return (
+                              <div key={`ship-${line.artwork.id}`} className="flex justify-between gap-3 text-[11px] text-[#8E8E8A]">
+                                <span className="truncate">{line.artwork.title}{line.quantity > 1 ? ` x${line.quantity}` : ''}</span>
+                                <span className="shrink-0">{lineShip}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="flex justify-between text-sm border-t border-[#2A2A28] pt-2"><span className="text-[#9A9A95]">Estimated total</span><span className="text-[#F5F5F3] tabular-nums">{totalText}</span></div>
+                        <p className="text-[11px] text-[#8E8E8A] leading-relaxed">{isNigeriaDestination
+                          ? 'Nigeria orders use the studio-entered NGN artwork and NGN shipping amounts where configured. Final invoiced amount is confirmed by the studio before manual invoicing.'
+                          : (totalDisplayAmount != null
+                            ? (currency === 'USD'
+                              ? 'Estimate based on current USD artwork and shipping rates. The studio confirms the final invoice before issuing it.'
+                              : `Estimate converted from USD using a studio-configured rate (1 USD = ${rate} ${currency}). The studio confirms the final converted amount before issuing the invoice.`)
+                            : (!canConvert
+                              ? `No automatic ${currency} conversion is applied because no studio rate is configured. The studio will confirm the final ${currency} amount before issuing the invoice.`
+                              : 'Shipping or final pricing requires studio confirmation before an invoice is issued.'))}</p>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="space-y-3">
@@ -357,3 +487,6 @@ export function PurchaseRequestModal({
     </div>
   );
 }
+
+
+
