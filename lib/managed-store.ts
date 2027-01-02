@@ -898,6 +898,7 @@ function normalizeInquiryRecord(raw: Partial<InquiryRecord>): InquiryRecord {
     raw.telegramNotificationStatus === 'sent' || raw.telegramNotificationStatus === 'failed' || raw.telegramNotificationStatus === 'skipped_duplicate'
       ? raw.telegramNotificationStatus
       : 'not_configured';
+  const archivedAt = typeof raw.archivedAt === 'string' && raw.archivedAt.trim() ? raw.archivedAt : null;
   return {
     id: typeof raw.id === 'string' ? raw.id : generateId('inq'),
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
@@ -939,6 +940,7 @@ function normalizeInquiryRecord(raw: Partial<InquiryRecord>): InquiryRecord {
     telegramNotificationStatus,
     telegramNotificationDetail: typeof raw.telegramNotificationDetail === 'string' ? raw.telegramNotificationDetail : null,
     duplicateSubmissionKey: typeof raw.duplicateSubmissionKey === 'string' && raw.duplicateSubmissionKey.trim() ? raw.duplicateSubmissionKey : null,
+    archivedAt,
   };
 }
 
@@ -951,6 +953,7 @@ function normalizeInvoiceRequest(raw: Partial<InvoiceRequest>): InvoiceRequest {
     raw.telegramNotificationStatus === 'sent' || raw.telegramNotificationStatus === 'failed' || raw.telegramNotificationStatus === 'skipped_duplicate'
       ? raw.telegramNotificationStatus
       : 'not_configured';
+  const archivedAt = typeof raw.archivedAt === 'string' && raw.archivedAt.trim() ? raw.archivedAt : null;
   return {
     id: typeof raw.id === 'string' ? raw.id : generateId('invreq'),
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
@@ -982,6 +985,7 @@ function normalizeInvoiceRequest(raw: Partial<InvoiceRequest>): InvoiceRequest {
     providerInvoiceReference: typeof raw.providerInvoiceReference === 'string' && raw.providerInvoiceReference.trim() ? raw.providerInvoiceReference : null,
     providerPaymentStatus: (raw.providerPaymentStatus as InvoiceRequest['providerPaymentStatus']) || 'not_invoiced',
     duplicateSubmissionKey: typeof raw.duplicateSubmissionKey === 'string' && raw.duplicateSubmissionKey.trim() ? raw.duplicateSubmissionKey : null,
+    archivedAt,
   };
 }
 
@@ -1100,6 +1104,32 @@ export async function updateInvoiceRequestEmailOutcome(
   });
 }
 
+export async function archiveInvoiceRequestRecord(id: string): Promise<InvoiceRequest> {
+  const data = await readConfiguredData();
+  const existing = (data.invoiceRequests ?? []).find((item) => item.id === id);
+  if (!existing) throw new Error('Invoice request not found.');
+  const updated = normalizeInvoiceRequest({ ...existing, archivedAt: existing.archivedAt || new Date().toISOString(), updatedAt: new Date().toISOString() });
+  await writeJsonBlob(STORE_KEY, { ...data, invoiceRequests: (data.invoiceRequests ?? []).map((item) => (item.id === id ? updated : item)) });
+  return updated;
+}
+
+export async function restoreInvoiceRequestRecord(id: string): Promise<InvoiceRequest> {
+  const data = await readConfiguredData();
+  const existing = (data.invoiceRequests ?? []).find((item) => item.id === id);
+  if (!existing) throw new Error('Invoice request not found.');
+  const updated = normalizeInvoiceRequest({ ...existing, archivedAt: null, updatedAt: new Date().toISOString() });
+  await writeJsonBlob(STORE_KEY, { ...data, invoiceRequests: (data.invoiceRequests ?? []).map((item) => (item.id === id ? updated : item)) });
+  return updated;
+}
+
+export async function deleteArchivedInvoiceRequestRecord(id: string): Promise<void> {
+  const data = await readConfiguredData();
+  const existing = (data.invoiceRequests ?? []).find((item) => item.id === id);
+  if (!existing) throw new Error('Invoice request not found.');
+  if (!existing.archivedAt) throw new Error('Only archived invoice requests can be permanently deleted.');
+  await writeJsonBlob(STORE_KEY, { ...data, invoiceRequests: (data.invoiceRequests ?? []).filter((item) => item.id !== id) });
+}
+
 export async function createInquiryRecord(
   request: Omit<InquiryRecord, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'telegramNotificationStatus' | 'telegramNotificationDetail'> & {
     status?: InquiryRecord['status'];
@@ -1167,6 +1197,32 @@ export async function updateInquiryTelegramOutcome(
         : item,
     ),
   });
+}
+
+export async function archiveInquiryRecord(id: string): Promise<InquiryRecord> {
+  const data = await readConfiguredData();
+  const existing = (data.inquiries ?? []).find((item) => item.id === id);
+  if (!existing) throw new Error('Inquiry not found.');
+  const updated = normalizeInquiryRecord({ ...existing, archivedAt: existing.archivedAt || new Date().toISOString(), updatedAt: new Date().toISOString() });
+  await writeJsonBlob(STORE_KEY, { ...data, inquiries: (data.inquiries ?? []).map((item) => (item.id === id ? updated : item)) });
+  return updated;
+}
+
+export async function restoreInquiryRecord(id: string): Promise<InquiryRecord> {
+  const data = await readConfiguredData();
+  const existing = (data.inquiries ?? []).find((item) => item.id === id);
+  if (!existing) throw new Error('Inquiry not found.');
+  const updated = normalizeInquiryRecord({ ...existing, archivedAt: null, updatedAt: new Date().toISOString() });
+  await writeJsonBlob(STORE_KEY, { ...data, inquiries: (data.inquiries ?? []).map((item) => (item.id === id ? updated : item)) });
+  return updated;
+}
+
+export async function deleteArchivedInquiryRecord(id: string): Promise<void> {
+  const data = await readConfiguredData();
+  const existing = (data.inquiries ?? []).find((item) => item.id === id);
+  if (!existing) throw new Error('Inquiry not found.');
+  if (!existing.archivedAt) throw new Error('Only archived inquiries can be permanently deleted.');
+  await writeJsonBlob(STORE_KEY, { ...data, inquiries: (data.inquiries ?? []).filter((item) => item.id !== id) });
 }
 
 export function assignedShopArtworksForProfile(

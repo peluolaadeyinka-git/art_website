@@ -134,6 +134,8 @@ export interface InvoiceRequest {
   providerPaymentStatus: InvoiceProviderPaymentStatus;
   /** Idempotency/duplicate-submission guard key (best-effort). */
   duplicateSubmissionKey: string | null;
+  /** When set, the record is archived (hidden from active inbox) but not deleted. */
+  archivedAt?: string | null;
 }
 
 export type InquiryType = 'purchase' | 'commission' | 'general';
@@ -172,6 +174,8 @@ export interface InquiryRecord {
   telegramNotificationStatus: 'not_configured' | 'sent' | 'failed' | 'skipped_duplicate';
   telegramNotificationDetail: string | null;
   duplicateSubmissionKey: string | null;
+  /** When set, the record is archived (hidden from active inbox) but not deleted. */
+  archivedAt?: string | null;
 }
 
 /** Persisted shape of `managed/store.json`. */

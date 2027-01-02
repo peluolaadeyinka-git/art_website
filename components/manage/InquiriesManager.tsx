@@ -3,9 +3,9 @@
 import React, { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { InquiryRecord, InquiryStatus, InvoiceRequest } from "@/lib/managed-types";
-import { INPUT_CLASS, Notice, SECONDARY_BUTTON, SectionHeading } from "@/components/manage/ui";
+import { DANGER_BUTTON, INPUT_CLASS, Notice, SECONDARY_BUTTON, SectionHeading } from "@/components/manage/ui";
 
-type Category = "all" | "purchase" | "commission" | "general";
+type Category = "all" | "purchase" | "commission" | "general" | "archived";
 
 type Row = {
   key: string;
@@ -13,7 +13,8 @@ type Row = {
   id: string;
   createdAt: string;
   updatedAt: string;
-  category: Exclude<Category, "all">;
+  archivedAt: string | null;
+  category: "purchase" | "commission" | "general";
   typeLabel: "Purchase Request" | "Commission Enquiry" | "General Studio Enquiry";
   status: InquiryStatus;
   fullName: string;
@@ -79,6 +80,7 @@ export function InquiriesManager({
       id: r.id,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
+      archivedAt: r.archivedAt ?? null,
       category: r.type,
       typeLabel: r.typeLabel,
       status: r.status,
@@ -101,6 +103,7 @@ export function InquiriesManager({
       id: r.id,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
+      archivedAt: r.archivedAt ?? null,
       category: "purchase",
       typeLabel: "Purchase Request",
       status: r.inquiryStatus || "new",
@@ -122,56 +125,78 @@ export function InquiriesManager({
     return [...inquiryRows, ...purchaseRows].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
   }, [inquiries, invoiceRequests]);
 
+  const activeRows = useMemo(() => rows.filter((r) => !r.archivedAt), [rows]);
+  const archivedRows = useMemo(() => rows.filter((r) => !!r.archivedAt), [rows]);
+
   const counts = useMemo(() => ({
-    all: rows.length,
-    purchase: rows.filter((r) => r.category === "purchase").length,
-    commission: rows.filter((r) => r.category === "commission").length,
-    general: rows.filter((r) => r.category === "general").length,
-    new: rows.filter((r) => r.status === "new").length,
-  }), [rows]);
+    all: activeRows.length,
+    purchase: activeRows.filter((r) => r.category === "purchase").length,
+    commission: activeRows.filter((r) => r.category === "commission").length,
+    general: activeRows.filter((r) => r.category === "general").length,
+    archived: archivedRows.length,
+    new: activeRows.filter((r) => r.status === "new").length,
+  }), [activeRows, archivedRows]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (category !== "all" && r.category !== category) return false;
+    const source = category === "archived" ? archivedRows : activeRows;
+    return source.filter((r) => {
+      if (category !== "all" && category !== "archived" && r.category !== category) return false;
       if (!q) return true;
       const hay = [r.fullName, r.email, r.phone, r.subject, r.message, r.artworkTitle || "", r.catalogueReference || "", r.typeLabel, r.id].join(" ").toLowerCase();
       return hay.includes(q);
     });
-  }, [rows, category, query]);
+  }, [activeRows, archivedRows, category, query]);
 
-  const setStatus = async (row: Row, status: InquiryStatus) => {
+  const getCsrf = async () => {
+    const statusRes = await fetch("/api/manage/auth/status", { cache: "no-store", credentials: "same-origin" });
+    const statusData = (await statusRes.json()) as { csrfToken: string | null };
+    return statusData.csrfToken;
+  };
+
+  const mutate = async (row: Row, init: RequestInit, successMessage: string) => {
     setBusyKey(row.key);
     try {
-      const statusRes = await fetch("/api/manage/auth/status", { cache: "no-store", credentials: "same-origin" });
-      const statusData = (await statusRes.json()) as { csrfToken: string | null };
+      const csrfToken = await getCsrf();
       const url = row.source === "invoice_request"
         ? `/api/manage/invoice-requests/${encodeURIComponent(row.id)}`
         : `/api/manage/inquiries/${encodeURIComponent(row.id)}`;
       const res = await fetch(url, {
-        method: "PATCH",
         credentials: "same-origin",
+        ...init,
         headers: {
-          "Content-Type": "application/json",
-          ...(statusData.csrfToken ? { "X-Manage-CSRF": statusData.csrfToken } : {}),
+          ...(init.body ? { "Content-Type": "application/json" } : {}),
+          ...(csrfToken ? { "X-Manage-CSRF": csrfToken } : {}),
+          ...(init.headers || {}),
         },
-        body: JSON.stringify({ inquiryStatus: status }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error((data as { error?: string }).error || "Unable to update inquiry status.");
+      if (!res.ok) throw new Error((data as { error?: string }).error || "Unable to update inquiry.");
       await onRefresh();
-      onNotify("success", "Inquiry status updated.");
+      onNotify("success", successMessage);
     } catch (error) {
-      onNotify("error", error instanceof Error ? error.message : "Unable to update inquiry status.");
+      onNotify("error", error instanceof Error ? error.message : "Unable to update inquiry.");
     } finally {
       setBusyKey(null);
     }
   };
 
+  const setStatus = (row: Row, status: InquiryStatus) =>
+    mutate(row, { method: "PATCH", body: JSON.stringify({ inquiryStatus: status }) }, "Inquiry status updated.");
+
+  const archiveRow = (row: Row) =>
+    mutate(row, { method: "PATCH", body: JSON.stringify({ action: "archive" }) }, "Inquiry archived.");
+
+  const restoreRow = (row: Row) =>
+    mutate(row, { method: "PATCH", body: JSON.stringify({ action: "restore" }) }, "Inquiry restored.");
+
+  const deleteRow = (row: Row) =>
+    mutate(row, { method: "DELETE" }, "Inquiry permanently deleted.");
+
   return (
     <div id="inquiries" className="space-y-6 scroll-mt-24">
       <SectionHeading
-        eyebrow="05 — Inquiries & Messages"
+        eyebrow="05 - Inquiries & Messages"
         title="Inquiries & Messages"
         description="Central inbox for customer submissions. Purchase requests, commission enquiries, and general studio enquiries are saved here for review. Telegram notifies you on new submissions; saving never depends on Telegram delivery."
       />
@@ -185,6 +210,7 @@ export function InquiriesManager({
             ["purchase", `Purchase Requests (${counts.purchase})`],
             ["commission", `Commission Enquiries (${counts.commission})`],
             ["general", `General Studio Enquiries (${counts.general})`],
+            ["archived", `Archived (${counts.archived})`],
           ] as const).map(([value, label]) => (
             <button
               key={value}
@@ -202,32 +228,49 @@ export function InquiriesManager({
         </div>
       </div>
 
-      <p className="text-[11px] text-[#8E8E8A]">{counts.new} new / unread by status. Showing {filtered.length} of {rows.length}.</p>
+      <p className="text-[11px] text-[#8E8E8A]">
+        {category === "archived"
+          ? `${counts.archived} archived. Archived records stay here until you restore or permanently delete them. Showing ${filtered.length} of ${archivedRows.length}.`
+          : `${counts.new} new / unread by status. Showing ${filtered.length} of ${category === "all" ? activeRows.length : activeRows.filter((r) => r.category === category).length}.`}
+      </p>
 
       {filtered.length === 0 ? (
-        <div className="border border-[#2A2A28] bg-[#141413] p-6 text-sm text-[#9A9A95]">No inquiries found for this view.</div>
+        <div className="border border-[#2A2A28] bg-[#141413] p-6 text-sm text-[#9A9A95]">
+          {category === "archived" ? "No archived inquiries." : "No inquiries found for this view."}
+        </div>
       ) : (
         <div className="space-y-3">
           {filtered.map((row) => {
             const open = openKey === row.key;
+            const isArchived = !!row.archivedAt;
             return (
               <article key={row.key} className="border border-[#2A2A28] bg-[#141413]">
                 <div className="p-4 flex flex-col lg:flex-row lg:items-start justify-between gap-3">
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
+                      {isArchived && <span className="inline-flex px-2 py-1 text-[10px] uppercase tracking-[0.12em] border border-[#5A4A1A] bg-[#241D0A] text-[#FDE68A]">Archived</span>}
                       <span className={`inline-flex px-2 py-1 text-[10px] uppercase tracking-[0.12em] border ${badgeClass(row.status)}`}>{row.status.replace("_", " ")}</span>
                       <span className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">{row.typeLabel}</span>
                       <span className="text-[10px] text-[#7A7A76]">{fmtDate(row.createdAt)}</span>
                     </div>
-                    <h3 className="text-sm text-[#F5F5F3] font-medium truncate">{row.fullName} — {row.subject}</h3>
-                    <p className="text-xs text-[#9A9A95] truncate">{row.email}{row.phone ? ` · ${row.phone}` : ""}{row.artworkTitle ? ` · ${row.artworkTitle}` : ""}</p>
+                    <h3 className="text-sm text-[#F5F5F3] font-medium truncate">{row.fullName} - {row.subject}</h3>
+                    <p className="text-xs text-[#9A9A95] truncate">{row.email}{row.phone ? ` • ${row.phone}` : ""}{row.artworkTitle ? ` • ${row.artworkTitle}` : ""}</p>
+                    {isArchived && row.archivedAt && <p className="text-[10px] text-[#A8A29E]">Archived: {fmtDate(row.archivedAt)}</p>}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
                     <label className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]" htmlFor={`inq-status-${row.key}`}>Status</label>
                     <select id={`inq-status-${row.key}`} value={row.status} disabled={busyKey === row.key || !configured} onChange={(e) => setStatus(row, e.target.value as InquiryStatus)} className={`${INPUT_CLASS} max-w-[160px]`}>
                       {STATUS_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                     </select>
                     {busyKey === row.key && <Loader2 className="w-4 h-4 animate-spin text-[#9A9A95]" />}
+                    {isArchived ? (
+                      <>
+                        <button type="button" disabled={busyKey === row.key || !configured} onClick={() => restoreRow(row)} className={SECONDARY_BUTTON}>Restore</button>
+                        <button type="button" disabled={busyKey === row.key || !configured} onClick={() => deleteRow(row)} className={DANGER_BUTTON}>Delete Permanently</button>
+                      </>
+                    ) : (
+                      <button type="button" disabled={busyKey === row.key || !configured} onClick={() => archiveRow(row)} className={SECONDARY_BUTTON}>Archive</button>
+                    )}
                     <button type="button" onClick={() => setOpenKey(open ? null : row.key)} className={SECONDARY_BUTTON}>{open ? "Hide" : "Open"}</button>
                   </div>
                 </div>
@@ -241,13 +284,14 @@ export function InquiriesManager({
                         <p>{row.phone || "No phone provided"}</p>
                         <p className="text-[#8E8E8A]">Submitted: {fmtDate(row.createdAt)}</p>
                         <p className="text-[#8E8E8A]">Ref: {row.id}</p>
+                        {isArchived && row.archivedAt && <p className="text-[#A8A29E]">Archived: {fmtDate(row.archivedAt)}</p>}
                       </div>
                     </div>
                     <div className="space-y-2 lg:col-span-2">
                       <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Message</p>
                       <p className="text-[#F5F5F3] font-medium">{row.subject}</p>
                       {row.artworkTitle && <p className="text-xs text-[#9A9A95]">Artwork: {row.artworkTitle}{row.catalogueReference ? ` (${row.catalogueReference})` : ""}</p>}
-                      {row.provider && <p className="text-xs text-[#9A9A95]">Payment provider: {row.provider === "paypal" ? "PayPal Invoice" : "Raenest Invoice"}{row.currency ? ` · ${row.currency}` : ""}</p>}
+                      {row.provider && <p className="text-xs text-[#9A9A95]">Payment provider: {row.provider === "paypal" ? "PayPal Invoice" : "Raenest Invoice"}{row.currency ? ` • ${row.currency}` : ""}</p>}
                       {row.message && <p className="text-[#D0D0CC] whitespace-pre-wrap leading-relaxed">{row.message}</p>}
                       {row.commissionDetails && (
                         <div className="text-xs text-[#9A9A95] space-y-1">
