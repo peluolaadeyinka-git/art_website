@@ -24,22 +24,28 @@ export const CURRENCY_CONFIG: Record<DisplayCurrency, CurrencyConfig> = {
 // Invoice conversion rates are studio-configured server-side (INVOICE_RATE_USD_EUR/GBP).
 // Do not invent rates here; the purchase UI receives configured rates from the server.
 
-const EURO_COUNTRY_CODES = new Set([
+// Europe display currency is EUR (per studio display configuration).
+// Includes EU/EEA and other European countries so visitors in Europe see EUR.
+const EUROPE_COUNTRY_CODES = new Set([
+  // Euro-area / EU
   'AT', 'BE', 'HR', 'CY', 'EE', 'FI', 'FR', 'DE', 'GR', 'IE', 'IT',
   'LV', 'LT', 'LU', 'MT', 'NL', 'PT', 'SK', 'SI', 'ES',
-  // Common euro-using territories/microstates
-  'AD', 'MC', 'SM', 'VA', 'ME', 'XK',
+  // Other European countries/territories (displayed in EUR by site config)
+  'SE', 'DK', 'NO', 'IS', 'CH', 'LI', 'PL', 'CZ', 'HU', 'RO', 'BG',
+  'AL', 'BA', 'BY', 'MD', 'MK', 'RS', 'UA', 'TR', 'FO', 'GI', 'GG',
+  'JE', 'IM', 'AX', 'MC', 'SM', 'VA', 'ME', 'XK', 'AD',
 ]);
 
 function currencyForCountry(countryCode: string | null | undefined): DisplayCurrency {
   const code = (countryCode || '').trim().toUpperCase();
   if (code === 'NG') return 'NGN';
+  if (code === 'GB' || code === 'UK') return 'GBP';
   if (code === 'CA') return 'CAD';
   if (code === 'AU') return 'AUD';
   if (code === 'NZ') return 'NZD';
-  if (EURO_COUNTRY_CODES.has(code)) return 'EUR';
-  // UK/others default to USD display unless a studio-configured invoice currency
-  // is explicitly selected in the purchase flow.
+  if (code === 'US') return 'USD';
+  if (EUROPE_COUNTRY_CODES.has(code)) return 'EUR';
+  // Rest of world defaults to USD.
   return 'USD';
 }
 
@@ -150,3 +156,4 @@ export function CurrencyProvider({
 export function useCurrency() {
   return useContext(CurrencyContext);
 }
+
