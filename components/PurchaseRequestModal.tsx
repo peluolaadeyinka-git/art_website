@@ -12,6 +12,68 @@ import { SHIPPING_COUNTRIES, countryName } from '@/lib/shipping-countries';
 import { calculateShippingQuote } from '@/lib/shipping-rates';
 import { SubmissionConfirmation } from '@/components/SubmissionConfirmation';
 
+const REMEMBERED_CUSTOMER_KEY = 'kpeluola.checkout.customer.v1';
+
+type RememberedCustomerDetails = {
+  fullName: string;
+  email: string;
+  phone: string;
+  country: string;
+  addressLine1: string;
+  addressLine2: string;
+  city: string;
+  region: string;
+  postalCode: string;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function normalizeRememberedCustomerDetails(value: unknown): RememberedCustomerDetails | null {
+  if (!isRecord(value)) return null;
+  const countryRaw = typeof value.country === 'string' ? value.country.trim().toUpperCase() : '';
+  const country = SHIPPING_COUNTRIES.some((c) => c.code === countryRaw) ? countryRaw : '';
+  const details: RememberedCustomerDetails = {
+    fullName: typeof value.fullName === 'string' ? value.fullName.trim().slice(0, 120) : '',
+    email: typeof value.email === 'string' ? value.email.trim().slice(0, 200) : '',
+    phone: typeof value.phone === 'string' ? value.phone.trim().slice(0, 40) : '',
+    country,
+    addressLine1: typeof value.addressLine1 === 'string' ? value.addressLine1.trim().slice(0, 200) : '',
+    addressLine2: typeof value.addressLine2 === 'string' ? value.addressLine2.trim().slice(0, 200) : '',
+    city: typeof value.city === 'string' ? value.city.trim().slice(0, 120) : '',
+    region: typeof value.region === 'string' ? value.region.trim().slice(0, 120) : '',
+    postalCode: typeof value.postalCode === 'string' ? value.postalCode.trim().slice(0, 40) : '',
+  };
+
+  // Require the core reusable contact/delivery fields before offering "Use Saved Details".
+  const hasRequired = Boolean(details.fullName && details.email && details.phone && details.country && details.addressLine1 && details.city && details.region);
+  if (!hasRequired) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email)) return null;
+  return details;
+}
+
+function readRememberedCustomerDetails(): RememberedCustomerDetails | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(REMEMBERED_CUSTOMER_KEY);
+    if (!raw) return null;
+    return normalizeRememberedCustomerDetails(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+function writeRememberedCustomerDetails(details: RememberedCustomerDetails): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(REMEMBERED_CUSTOMER_KEY, JSON.stringify(details));
+}
+
+function clearRememberedCustomerDetails(): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(REMEMBERED_CUSTOMER_KEY);
+}
+
 export type PurchaseRequestLine = {
   artwork: ShopArtwork;
   quantity: number;
@@ -72,6 +134,9 @@ export function PurchaseRequestModal({
   const [billingSame, setBillingSame] = useState(true);
   const [billing, setBilling] = useState(() => emptyAddress());
   const [note, setNote] = useState('');
+  const [rememberMyDetails, setRememberMyDetails] = useState(false);
+  const [savedCustomerDetails, setSavedCustomerDetails] = useState<RememberedCustomerDetails | null>(null);
+  const [rememberNotice, setRememberNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ requestId: string; message: string; totalsNote: string } | null>(null);
@@ -99,6 +164,11 @@ export function PurchaseRequestModal({
       }
     })();
     return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    // Read local remembered details only on the client. Fields remain blank until the customer chooses to use them.
+    setSavedCustomerDetails(readRememberedCustomerDetails());
   }, []);
 
   useEffect(() => {
@@ -190,6 +260,27 @@ export function PurchaseRequestModal({
   const updateCustomer = (patch: Partial<typeof customer>) => setCustomer((p) => ({ ...p, ...patch }));
   const updateBilling = (patch: Partial<typeof billing>) => setBilling((p) => ({ ...p, ...patch }));
 
+  const applySavedDetails = () => {
+    if (!savedCustomerDetails) return;
+    setCustomer((prev) => ({
+      ...prev,
+      ...savedCustomerDetails,
+      country: SHIPPING_COUNTRIES.some((c) => c.code === savedCustomerDetails.country) ? savedCustomerDetails.country : prev.country,
+    }));
+    setRememberNotice('Saved details were applied to the shipping/contact fields. You can edit them before submitting.');
+  };
+
+  const handleClearSavedDetails = () => {
+    try {
+      clearRememberedCustomerDetails();
+    } catch {
+      // ignore storage errors; still clear in-memory state
+    }
+    setSavedCustomerDetails(null);
+    setRememberMyDetails(false);
+    setRememberNotice('Saved details were removed from this device.');
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -234,6 +325,30 @@ export function PurchaseRequestModal({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Unable to submit invoice request.');
+
+      // Save only reusable shipping/contact details, and only after a successful submission.
+      if (rememberMyDetails) {
+        const detailsToSave = normalizeRememberedCustomerDetails({
+          fullName: customer.fullName,
+          email: customer.email,
+          phone: customer.phone,
+          country: customer.country,
+          addressLine1: customer.addressLine1,
+          addressLine2: customer.addressLine2,
+          city: customer.city,
+          region: customer.region,
+          postalCode: customer.postalCode,
+        });
+        if (detailsToSave) {
+          try {
+            writeRememberedCustomerDetails(detailsToSave);
+            setSavedCustomerDetails(detailsToSave);
+          } catch {
+            // Do not fail the successful purchase request if local storage is unavailable.
+          }
+        }
+      }
+
       setResult({ requestId: data.requestId, message: data.message, totalsNote: data.totalsNote || '' });
       onSuccess?.(data.requestId);
     } catch (e) {
@@ -439,7 +554,20 @@ export function PurchaseRequestModal({
                 </div>
 
                 <div className="space-y-3">
-                  <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Shipping / Contact Details</p>
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                    <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E8E8A]">Shipping / Contact Details</p>
+                    {savedCustomerDetails && (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button type="button" onClick={applySavedDetails} className="text-[11px] uppercase tracking-[0.12em] text-[#F5F5F3] underline underline-offset-4 hover:text-white">
+                          Use Saved Details
+                        </button>
+                        <button type="button" onClick={handleClearSavedDetails} className="text-[11px] uppercase tracking-[0.12em] text-[#B8B8B3] underline underline-offset-4 hover:text-[#F5F5F3]">
+                          Clear Saved Details
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {rememberNotice && <p className="text-[11px] text-[#B8B8B3]">{rememberNotice}</p>}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div><label className={label} htmlFor="inv-name">Full Name *</label><input id="inv-name" className={input} value={customer.fullName} onChange={(e) => updateCustomer({ fullName: e.target.value })} required /></div>
                     <div><label className={label} htmlFor="inv-email">Email Address *</label><input id="inv-email" type="email" className={input} value={customer.email} onChange={(e) => updateCustomer({ email: e.target.value })} required /></div>
@@ -474,6 +602,24 @@ export function PurchaseRequestModal({
                 <div>
                   <label className={label} htmlFor="inv-note">Note to Studio (Optional)</label>
                   <textarea id="inv-note" rows={3} className={input} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Any delivery or invoicing notes" />
+                </div>
+
+                <div className="border border-[#2A2A28] bg-[#181816] p-4 space-y-2">
+                  <label className="flex items-start gap-2 text-sm text-[#D0D0CC]">
+                    <input
+                      type="checkbox"
+                      checked={rememberMyDetails}
+                      onChange={(e) => setRememberMyDetails(e.target.checked)}
+                      className="mt-1"
+                    />
+                    <span>Remember my details on this device</span>
+                  </label>
+                  <p className="text-[11px] text-[#8E8E8A] leading-relaxed">
+                    Saves your contact and delivery details only on this browser/device after a successful submission. These details are not stored in the website&apos;s server-side database and will not be available on another phone, browser, or device. You can clear saved details at any time, and clearing browser/site data may also remove them.
+                  </p>
+                  <p className="text-[11px] text-[#A8A29E] leading-relaxed">
+                    For privacy, avoid using this on a shared or public device. Local browser storage is not encrypted secure storage.
+                  </p>
                 </div>
 
                 <button type="submit" disabled={busy || !config || config.providers.length === 0 || hasMissingProfile} className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#F5F5F3] text-[#0F0F0E] px-5 py-3 text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-white transition-colors disabled:opacity-50">
